@@ -1,0 +1,66 @@
+{
+ "passed": 12,
+ "total": 12,
+ "checks": [
+  {
+   "check": "POS rows are conserved",
+   "passed": true,
+   "detail": "855,030 raw = 847,299 clean + 7,731 quarantined"
+  },
+  {
+   "check": "One row per store, item and day",
+   "passed": true,
+   "detail": "847,299 rows, no duplicate keys"
+  },
+  {
+   "check": "Every clean POS row falls on an open store-day",
+   "passed": true,
+   "detail": "0 rows on closed days"
+  },
+  {
+   "check": "Sales = units x list price x (1 - offer) on every line",
+   "passed": true,
+   "detail": "0 lines differ by more than 1 paisa (this also proves the repaired offer calendar)"
+  },
+  {
+   "check": "Every store-day ties to the till Z-report",
+   "passed": true,
+   "detail": "13,363 store-days; Rs 2,250,519,829.23 vs Rs 2,250,519,829.23"
+  },
+  {
+   "check": "Till report covers exactly the open store-days",
+   "passed": true,
+   "detail": "13,363 open store-days"
+  },
+  {
+   "check": "The spine is complete",
+   "passed": true,
+   "detail": "855,232 = open store-days x 64 items"
+  },
+  {
+   "check": "Demand is never missing and never below sales",
+   "passed": true,
+   "detail": "0 violations"
+  },
+  {
+   "check": "Every trade order is found in the POS",
+   "passed": true,
+   "detail": "34 orders, 0 unmatched"
+  },
+  {
+   "check": "Calendar has whole Monday-Sunday weeks only",
+   "passed": true,
+   "detail": "191 history weeks + 13 forecast weeks"
+  },
+  {
+   "check": "Marts tie to the fact table",
+   "passed": true,
+   "detail": "weekly Rs +0.00, store-category-day Rs -0.03"
+  },
+  {
+   "check": "No offer in the plan was agreed after the data cut",
+   "passed": true,
+   "detail": "0 offer-days; last planned offer-day 2027-01-27"
+  }
+ ]
+}

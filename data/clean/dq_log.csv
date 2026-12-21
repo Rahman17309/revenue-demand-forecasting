@@ -1,0 +1,25 @@
+rule_id,table,rule,rows,action
+M1,products,"category spelling standardised ('AND' / '&', capitals)",9,fixed
+M2,products,"relaunched pack linked to the item it replaces, so history continues under one item_id",3,linked
+F1,festivals,tentative moon-sighting date superseded by a confirmed one,3,dropped
+R1,promotions,same offer line entered twice,12,dropped
+R2,promotions,start and end dates typed the wrong way round,24,fixed
+R3,promotions,discount typed as a fraction (0.2) instead of a percentage (20),48,fixed
+R4,promotions,cancelled offers still in the file: never applied,65,excluded
+P1,pos,"store code written three ways (S03, s03, STR-03)",61345,fixed
+P2,pos,item code in lower case or with a trailing space,4303,fixed
+P3,pos,DD/MM/YYYY dates from the old tills in S03 and S07,58112,parsed
+P4,pos,"till test items (TEST001, ZZ-DUMMY)",88,quarantined
+P5,pos,store-day file loaded twice: kept the latest load,2574,quarantined
+P6,pos,first version of a line corrected later: kept the correction,5069,quarantined
+P7,pos,loose produce sent in grams instead of kg (price per unit 1/1000 of the shelf price),242,fixed
+P8,pos,sales sent in paise instead of rupees (price per unit 100x the shelf price),1724,fixed
+K1,stockout_log,same stock-out logged twice,481,dropped
+K2,stockout_log,refill time never entered: treated as refilled before opening next day,1254,assumed
+Z1,pos vs till,"store-days with no POS file: total taken from the till, items by past mix",23,rebuilt
+Z2,pos vs till,store-days with a truncated POS file: only the missing items rebuilt,26,rebuilt
+D1,fact,store-item-days rebuilt under Z1 and Z2,2343,estimated
+D2,fact,sold out during the day: demand = sales / share of a normal day traded before the shelf emptied,37993,estimated
+D3,fact,"empty all day, or before 30% of trade: demand = same weekday, previous 8 weeks",2017,estimated
+D4,fact,"genuine zero: shop open, item on the shelf, nobody bought it",3574,kept as 0
+T1,trade_orders,caterers' bulk orders taken out of retail demand (kept in revenue),34,separated
