@@ -63,3 +63,67 @@ the backtest may use only the offers known on each forecast date.
 **Q: Why synthetic data?**
 A: To test the stock-out repair I need the true demand behind an empty shelf, which no shop records. The cost is that the size of
 effects comes from my assumptions, so I claim the method works, not that the rupee figures describe a real company.
+
+## Day 2 (Tue 22 Dec 2026): exploratory analysis
+
+### What I did
+- Fenced off the final 13 weeks before looking at anything, so no model choice can be tuned on the holdout.
+- Split growth into like-for-like stores, the refitted store, the store with a new competitor, and new stores, using rolling 13-week
+  sums and `lag(..., 52)` window functions in DuckDB.
+- Decomposed weekly sales per store-day into trend, one fixed yearly shape and a remainder, and measured where the remainder sits.
+- Ran one regression per category (weekday, payday week, offers, festival weeks, store x quarter effects) with standard errors
+  clustered by date, and scored the payday estimates against the generator.
+- Built a festival event study, measured offer lift, elasticity and the week-after dip, a new-store ramp curve and a "noise ladder"
+  of naive-forecast error by level of detail.
+- Turned every finding into a change in the forecast plan.
+
+### Key concepts
+- **Holdout discipline applies to EDA too.** Looking at the test period while choosing features is leakage, even with no model fitted.
+- **Like-for-like (same-store) growth.** Only stores trading in both periods, with no refit or one-off shock. Total growth of +18.8%
+  was mostly new stores (11.5 pts); like-for-like was +8.0% at the end of training.
+- **Model the rate, not the total.** Revenue per store-day times planned store-days keeps openings out of the trend.
+- **A fixed yearly season averages moving events.** It spreads Diwali over the weeks it fell in across years, so it is wrong every
+  year. 72% of its squared error sat in the 31% of weeks when festivals move.
+- **Fixed effects.** Store x quarter dummies absorb trend, openings and shocks, so the weekday and payday terms are measured within the
+  same store and quarter.
+- **Clustered standard errors.** All stores share a day's weather and news, so 12 store-rows from one date are not 12 independent
+  observations. Clustering by date widens the intervals honestly.
+- **Event study.** Line up every occurrence of an event on "days from the event" and compare with a baseline taken well before it.
+- **Identification and pooling.** With only four discount depths, slope (elasticity) and intercept (display effect) trade off. Sharing
+  the intercept across categories cut the elasticity error from 0.44 to 0.13.
+- **Pantry loading.** Promotions on storable goods borrow from the following week (-9.6%), so gross lift overstates incremental sales.
+- **Aggregation reduces noise.** The same naive method has 17.5% WAPE at store-category-day and 6.5% for company revenue per week.
+
+### Interview Q&A
+
+**Q: Total sales grew 19%. Is the business doing well?**
+A: I would split it first. Here 11.5 of the 18.8 points came from stores opened in the last three years, like-for-like stores added
+4.7 points, and one store fell 11.5% after a competitor opened. Like-for-like growth slowed from a peak of 12.7% to 8%. That is a
+healthy but slowing core, and the headline mostly reflects openings.
+
+**Q: Why not just let the model learn yearly seasonality?**
+A: Because the biggest events move. A yearly seasonal term learns the average of the years, so the Diwali peak lands partly in the
+wrong week every year. I measured it: 72% of a fixed yearly shape's squared error was in March-April and October-November, the months
+where Ugadi, Eid, Dussehra and Diwali move. Days-to-festival features follow the real dates.
+
+**Q: How did you measure the payday effect?**
+A: A log-demand regression per category with weekday, offers, festival weeks and store x quarter fixed effects, errors clustered by
+date. Staples came out at +24% (95% interval 22.8% to 25.3%) and fresh categories at about 1%. The generator's true value was 28%
+for Staples; my flag covered days 1 to 7 while the true effect runs at reduced strength to day 10, so the estimate is biased down. The
+lesson is that a mis-specified event window leaks part of the effect into the baseline.
+
+**Q: Your elasticity estimates were poor at first. What happened?**
+A: Each category had only four discount depths, from 10% to 25%. The fit has to find both the display effect (being on offer at all)
+and the slope, and over such a narrow range they trade off, so Staples came out at 0.74 against a true 1.6. I pooled the display
+effect across categories, which gave 32 points for the intercept, and the average error fell from 0.44 to 0.13. In practice I would
+also vary depth more deliberately, because no estimator can fix data that has little variation.
+
+**Q: What is pantry loading and why does a forecaster care?**
+A: Shoppers stock up on storable goods during an offer and buy less afterwards. Here storable categories ran 9.6% below normal in the
+week after an offer while perishables did not dip. A model without an "offer just ended" term over-forecasts that week, and an ROI
+calculation that ignores it overstates what the offer earned.
+
+**Q: Why report demand accuracy at several levels?**
+A: The supply forecast is used per store, category and day, the noisiest level: a naive forecast already misses by 17.5% there against
+6.5% for the weekly company total. Reporting both stops a reader comparing a store-day error with a company-week error and concluding
+one model is worse.
