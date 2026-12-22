@@ -49,3 +49,14 @@ A backtest is only honest if each forecast sees what a planner would have seen t
 
 ## Change log
 - 21 Dec 2026: first version.
+- 22 Dec 2026, after the exploratory analysis (`notebooks/02_eda.ipynb`, data before 31 Aug 2026 only):
+  - **Revenue target becomes sales per store-day**, multiplied back by the store-days in the opening and closure plan. New stores gave
+    11.5 of the 18.8 points of growth in the last 52 weeks; a model on the total would extrapolate openings as trend.
+  - **Trend must be damped or allowed to bend after mid-2025.** Like-for-like growth peaked at +12.7% and was +8.0% at the holdout start.
+  - **Festivals enter as days-to-festival features, by category**, in every model that can take them. A fixed yearly shape leaves 72% of
+    its squared error in March-April and October-November (31% of weeks), where Ugadi, Eid, Dussehra and Diwali move. ETS has no way to
+    take them, so its festival-week error is reported separately.
+  - **Demand model adds a payday-week term and an "offer ended in the last 7 days" term** (storable goods dip 9.6% after an offer).
+  - **Offer effects are estimated pooled across categories** (a shared display effect): elasticity error 0.13 against 0.44 fitted one
+    category at a time.
+  - **Demand accuracy is reported by store-category-week as well as by day.** The naive WAPE is 17.5% by day and 9.9% by week.
