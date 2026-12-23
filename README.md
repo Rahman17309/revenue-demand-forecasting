@@ -125,7 +125,7 @@ naive, and a model has to beat it in at least 12 of the 16 origins (one-sided si
 ## Run it
 ```bash
 pip install -r requirements.txt
-./run_all.sh        # about two minutes
+./run_all.sh        # under a minute
 ```
 
 ## Repository
