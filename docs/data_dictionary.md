@@ -42,6 +42,27 @@ in rupees, net of GST. History runs from Mon 3 Apr 2023 to Sun 29 Nov 2026; cale
 | `calendar.csv` | day, to 28 Feb 2027 | festivals, days to the next one, payday week, stores open |
 | `promo_plan.csv` | day x category | items on offer, average discount and `known_from`, the date the offer was agreed |
 
+## Feature tables (`data/features`, built by `sql/*.sql` through `src/build_features.py`, committed)
+Every row describes one forecast as it stood on its origin (the Monday it is made). Inputs carry the date they came from, and
+`sql/06_checks.sql` fails the build if any of them is on or after the origin.
+
+| File | Grain | Contents |
+|---|---|---|
+| `backtest_origins.csv` | model x origin | 16 revenue and 18 demand backtest origins every 4 weeks, holdout and live origins; training and test dates |
+| `revenue_weekly.csv` | week, to 28 Feb 2027 | net sales, store-days, `planned_store_days` (openings minus stock-takes and refurbishment), `sales_per_store_day`, `payday_days`, `diwali_week_offset` (-4 to +4), `spring_festivals_in_week` |
+| `revenue_asof.csv` | origin x week ahead (234 rows) | level of the 8 weeks before the origin and a year earlier, same week last year, Diwali-aligned week last year, offers known / final / usual, `offer_input`, two baseline forecasts, actuals |
+| `demand_asof.parquet` | origin x store x category x day (54,880 rows) | mean of the last 4 same weekdays, 28-day level ratio, same day last year, offers known, `offer_ended_last_7d`, payday, festival distance, store age, `planned_open`, two baseline forecasts, actuals |
+| `naive_scores_revenue.csv`, `naive_scores_demand.csv` | baseline x slice | WAPE and bias overall, by weeks ahead, festival, category and origin (backtest only) |
+| `offer_visibility.csv` | weeks ahead | share of the final offer calendar that was agreed by the origin |
+| `checks.json` | check | 13 leakage and completeness checks |
+
+Rules worth knowing:
+- `offer_input` = offers agreed before the origin for weeks inside the 30-day lead time; further out, the larger of the agreed offers
+  and the average week of the previous year.
+- Demand rows exist only for stores that had traded 28 days by the origin.
+- `naive_forecast` for demand falls back to the 4-weekday mean when there is no same day last year or no full 28-day level a year
+  earlier (`naive_method` says which).
+
 ## Generator assumptions
 Weekday, payday-week, summer and festival effects differ by category. Volume grows 5.5% a year and slows to 2% from July 2025. Price
 sensitivity runs from 0.9 (dairy) to 2.1 (beverages). A competitor opens near S06 in September 2025 (-18%). Day-to-day demand is

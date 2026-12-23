@@ -60,3 +60,14 @@ A backtest is only honest if each forecast sees what a planner would have seen t
   - **Offer effects are estimated pooled across categories** (a shared display effect): elasticity error 0.13 against 0.44 fitted one
     category at a time.
   - **Demand accuracy is reported by store-category-week as well as by day.** The naive WAPE is 17.5% by day and 9.9% by week.
+- 23 Dec 2026, after the SQL layer (`sql/`, `notebooks/03_sql_features.ipynb`, backtest origins only):
+  - **History weeks are counted from 3 Apr 2023 for both models.** Counted from 3 Jul 2023, the last demand windows would have run
+    into the holdout. Demand models therefore train on 91 to 159 weeks of repaired demand.
+  - **Stores enter the demand backtest after 28 days of trading.** S11 opened 3 days before one origin and is left out of it.
+  - **Offers in the revenue forecast:** agreed offers only; weeks 10 to 13 have none agreed on any origin and get the usual weekly
+    level. A backtest on the final calendar would have used 2,798 of 5,981 offer item-days (47%) that did not exist yet.
+  - **The demand bar to beat is the mean of the last 4 same weekdays** (14.4% WAPE by day), not the seasonal naive (17.1%). It wins in
+    17 of 18 origins. Revenue keeps the seasonal naive (5.7% WAPE).
+  - **Decision rule made exact:** a revenue model must beat the bar on WAPE and in at least 12 of 16 origins (one-sided sign test,
+    p = 0.038). The WAPE of the seasonal naive varies by 2.6 points (sd) between origins.
+
