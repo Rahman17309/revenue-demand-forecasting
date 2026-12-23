@@ -127,3 +127,65 @@ calculation that ignores it overstates what the offer earned.
 A: The supply forecast is used per store, category and day, the noisiest level: a naive forecast already misses by 17.5% there against
 6.5% for the weekly company total. Reporting both stops a reader comparing a store-day error with a company-week error and concluding
 one model is worse.
+
+## Day 3 (Wed 23 Dec 2026): SQL deep-dive
+
+### What I did
+- Wrote the backtest plan as SQL: a small spec table expanded into 16 revenue and 18 demand origins with `generate_series` in a
+  `LATERAL` join, plus holdout and live origins so the models can use one table for everything.
+- Built a weekly revenue panel (sales per store-day, planned store-days, payday days, weeks from Diwali) and a daily demand panel with
+  rolling windows (last 4 same weekdays, 28-day sums).
+- Built point-in-time feature tables: one row per forecast, every input as it stood on the origin, picked with `ASOF JOIN`.
+- Filtered offers by the date they were agreed, and measured how much a careless backtest would leak.
+- Scored two spreadsheet baselines for each forecast with `GROUPING SETS`, overall and by horizon, festival, category and origin.
+- Wrote 13 checks as a SQL table; the build exports nothing if one fails.
+
+### Key concepts
+- **Origin.** The moment a forecast is made. Everything a backtest forecast uses must be dated before it; the test is "could a planner
+  have had this number on that Monday morning?"
+- **Point-in-time (as-of) join.** For each origin, take the latest row strictly before it. DuckDB's `ASOF JOIN ... ON o.origin >
+  l.week_start` does this in one line; without it you write a correlated subquery or a `max(date) < origin` self-join.
+- **Leakage through inputs.** The target was fine; the danger was the offer calendar. 47% of the offer days in the final calendar had
+  not been agreed on the origin of the forecast that would use them.
+- **Planned vs unplanned.** Store openings and stock-takes are known ahead; floods are not. Only the first kind may enter the forecast,
+  so the 10 store-days lost to floods, strikes and a power failure stay as honest error.
+- **Seasonal naive vs recent mean.** Same week last year carries the season; the last 4 weeks carry the level. For a 13-week company
+  forecast the season matters more; for a 28-day store forecast the level does, and one day a year ago adds its own noise.
+- **Noise between backtest windows.** WAPE of the same method ran from 2.7% to 9.6% across origins. A difference smaller than that
+  spread is not evidence, so the decision rule uses a sign test across origins as well as the average.
+- **GROUPING SETS.** One aggregation that returns several group-bys at once (overall, by horizon, by festival week, by origin);
+  `GROUPING()` tells you which set a row belongs to.
+- **Checks as data.** A `checks` table of (id, name, passed, detail) is easy to print, export to JSON and fail on, and it documents
+  what was verified.
+
+### Interview Q&A
+
+**Q: How do you stop leakage in a time-series backtest?**
+A: I build one row per forecast with every input as it stood on the origin, and I check it. Here each row stores the date its level,
+last-year value and offer information came from, and 13 SQL checks fail the build if any of those dates is on or after the origin. The
+biggest leak was not the target but the promotions calendar: a backtest using the final calendar would have known 2,798 of 5,981 offer
+days (47%) that were not yet agreed.
+
+**Q: What does an ASOF join do and when would you use it?**
+A: It joins each row to the most recent row on the other side that satisfies an inequality, usually "latest before this time". I used it
+to attach the level as of each forecast date, and the last 4 same-weekday mean as of each origin per store, category and weekday. Other
+uses: the exchange rate in force at a transaction, the price list valid on an order date, a customer's tier when they bought.
+
+**Q: How did you decide what baseline a model must beat?**
+A: I scored two simple baselines on the same backtest windows. For revenue the seasonal naive stayed the bar at 5.7% WAPE. For store
+demand the mean of the last 4 same weekdays beat the seasonal naive, 14.4% against 17.1%, in 17 of 18 origins, so it became the bar.
+Choosing a weak baseline makes any model look good.
+
+**Q: Your Diwali-aligned baseline improved WAPE from 5.7% to 5.4%. Is it better?**
+A: Not proven. It only changes forecasts in the weeks around Diwali, so it differs from the plain version in 5 of 16 origins: better in
+4, worse in 1, sign test p = 0.19. In festival weeks it is clearly closer (8.4% against 10.0%), which tells me festival alignment is
+worth having in the model, but the overall gain is smaller than the 2.6-point spread between origins.
+
+**Q: Why count planned store-days instead of actual store-days?**
+A: Because the forecast is made before the week happens. Openings and stock-takes are in the plan; a flood is not. Using actual
+store-days would give the backtest knowledge of closures nobody could have predicted and make it look better than it will be live.
+
+**Q: What would you put in a SQL test suite for a feature pipeline?**
+A: Row counts against what the grain implies, uniqueness of the key, every input dated before its origin, no test window touching the
+holdout, and reconciliation to a known total (here planned minus actual store-days equals the unplanned closures, 10 days). I keep the
+checks as a table so they can be printed, exported and used to stop the build.
