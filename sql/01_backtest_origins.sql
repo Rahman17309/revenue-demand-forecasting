@@ -12,14 +12,18 @@ SELECT DATE '2023-04-03' AS data_start,      -- first Monday of data
 
 CREATE OR REPLACE TABLE backtest_origins AS
 WITH spec AS (
-    SELECT * FROM (VALUES ('revenue', 104, 164, 13), ('demand', 104, 172, 4)) AS t(model, first_week, last_week, horizon_weeks)
+    -- backtest: rolling origins every 4 weeks; holdout: the final 13 weeks, scored once; live: the forecast Finance and Supply will use
+    SELECT * FROM (VALUES ('revenue', 'backtest', 104, 164, 13), ('demand', 'backtest', 104, 172, 4),
+                          ('revenue', 'holdout', 178, 178, 13), ('demand', 'holdout', 178, 186, 4),
+                          ('revenue', 'live', 191, 191, 13),    ('demand', 'live', 191, 191, 4)) AS t(model, purpose, first_week, last_week, horizon_weeks)
 ),
 grid AS (
-    SELECT s.model, s.horizon_weeks, g.w AS weeks_since_start
+    SELECT s.model, s.purpose, s.horizon_weeks, g.w AS weeks_since_start
     FROM spec s
     CROSS JOIN LATERAL (SELECT CAST(unnest(generate_series(s.first_week, s.last_week, 4)) AS INT) AS w) g
 )
 SELECT g.model,
+       g.purpose,
        CAST(row_number() OVER (PARTITION BY g.model ORDER BY g.weeks_since_start) AS INT) AS origin_id,
        p.data_start + 7 * g.weeks_since_start                                   AS origin,      -- first forecast day
        CASE g.model WHEN 'revenue' THEN p.data_start ELSE p.demand_start END    AS train_start,
