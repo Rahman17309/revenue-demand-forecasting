@@ -1,0 +1,84 @@
+{
+  "passed": 13,
+  "total": 13,
+  "checks": [
+    {
+      "id": 1,
+      "check": "Backtest origins match the plan",
+      "passed": true,
+      "detail": "16 revenue and 18 demand origins, every 4 weeks"
+    },
+    {
+      "id": 2,
+      "check": "No backtest window reaches the final holdout",
+      "passed": true,
+      "detail": "last backtest day 2026-08-23 < holdout start 2026-08-31"
+    },
+    {
+      "id": 3,
+      "check": "Holdout windows stay inside the holdout",
+      "passed": true,
+      "detail": "4 holdout windows from 2026-08-31 to 2026-11-29"
+    },
+    {
+      "id": 4,
+      "check": "Revenue table is complete: one row per origin and week ahead",
+      "passed": true,
+      "detail": "234 rows"
+    },
+    {
+      "id": 5,
+      "check": "Revenue level uses 8 complete weeks ending the day before the origin",
+      "passed": true,
+      "detail": "234 rows checked; level_8w_ly missing in 0"
+    },
+    {
+      "id": 6,
+      "check": "Last-year inputs come from before the origin",
+      "passed": true,
+      "detail": "latest last-year week used ends 267 days before its origin"
+    },
+    {
+      "id": 7,
+      "check": "No revenue forecast uses an offer agreed on or after its origin",
+      "passed": true,
+      "detail": "2798 offer item-days in the final calendar were hidden from the forecasts that could not have known them"
+    },
+    {
+      "id": 8,
+      "check": "Weeks inside the 30-day offer lead time see the whole offer calendar",
+      "passed": true,
+      "detail": "64 forecast weeks with a complete plan"
+    },
+    {
+      "id": 9,
+      "check": "Planned store-days differ from actual only by unplanned closures",
+      "passed": true,
+      "detail": "10 store-days lost to strikes, floods and a power failure, in 4 weeks"
+    },
+    {
+      "id": 10,
+      "check": "Demand table is complete: every store trading 28+ days x 8 categories x 28 days per origin",
+      "passed": true,
+      "detail": "54880 rows"
+    },
+    {
+      "id": 11,
+      "check": "Every demand input comes from before the origin",
+      "passed": true,
+      "detail": "54880 rows; newest input 1 day(s) before its origin"
+    },
+    {
+      "id": 12,
+      "check": "The 28-day demand horizon sees the whole offer calendar",
+      "passed": true,
+      "detail": "23021 of 23021 offer item-days known in advance"
+    },
+    {
+      "id": 13,
+      "check": "Backtest days with no actual are planned or unplanned closures, not gaps",
+      "passed": true,
+      "detail": "176 store-category-days without an actual, all on closure days"
+    }
+  ]
+}
