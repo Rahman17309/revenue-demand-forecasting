@@ -4,8 +4,9 @@ Tamarind Lane, a fictional 12-store grocery chain in Hyderabad, Bengaluru and Vi
 That fails when Diwali moves by three weeks, and when last year's "sales" were really the size of the delivery. This project builds two
 forecasts, tests them the way they would be used, and shows how far each can be trusted.
 
-> **Status: in progress, day 2 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design and exploratory analysis.
-> No forecasting model has been fitted yet. Next: SQL deep-dive (feature tables and backtest splits in DuckDB).
+> **Status: in progress, day 3 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design, exploratory analysis,
+> and the SQL layer (backtest splits, point-in-time feature tables, baselines, leakage checks). No forecasting model has been fitted
+> yet. Next: seasonal naive vs ETS vs Prophet on the rolling backtest.
 
 ## The business questions
 1. **Finance:** what will net sales be over the next 13 weeks, and what range should the cash plan survive?
@@ -68,6 +69,38 @@ effect trade off against each other. Fitted alone, Staples came out at 0.74 agai
 eight categories fixed most of that. The payday estimates also sit slightly under the truth, because the generator lifts days 8 to 10
 as well; a payday flag set too narrowly pushes part of the effect into the baseline.
 
+## The SQL layer: what each forecast was allowed to know (day 3)
+Six DuckDB SQL files in [`sql/`](sql) turn the marts into one row per backtest forecast, with every input as it stood on the Monday the
+forecast was made. `ASOF JOIN` picks the latest history strictly before each origin; 13 checks in `06_checks.sql` stop the build if any
+input is dated on or after its origin. Notebook [`03_sql_features.ipynb`](notebooks/03_sql_features.ipynb) walks through it. Only the
+backtest windows are scored; the holdout is left alone.
+
+| Finding | Number |
+|---|---|
+| Backtest windows | 16 revenue (13 weeks), 18 demand (4 weeks), all ending by 23 Aug 2026, before the holdout |
+| Offer days a final-calendar backtest would have leaked | **2,798 of 5,981 (47%)**; from week 10 ahead no offer is agreed on any origin |
+| Revenue, same week last year (the plan's bar) | **5.7% WAPE**, 10.0% in festival weeks, 5.1% in other weeks |
+| Spread of that WAPE between origins | 2.6 points (sd), from 2.7% to 9.6% |
+| Same, but aligned to last year's Diwali | 5.4% (8.4% in festival weeks); better in 4 origins, worse in 1, sign test p = 0.19 |
+| Demand by store-category-day: same day last year x level | 17.1% WAPE |
+| Demand: mean of the last 4 same weekdays | **14.4%** by day, 9.6% by week; better in 17 of 18 origins and in all 8 categories by day |
+| Both demand baselines in the fortnight before a festival | bias -5.5% and -4.3% (they under-forecast) |
+
+![Every backtest window ends before the holdout](images/03_backtest_windows.png)
+
+![Offer calendar known by weeks ahead](images/03_offer_visibility.png)
+
+**Writing the plan as SQL found a bug in it.** "104 to 172 weeks of history", counted from the start of repaired demand, would have put
+the last demand windows inside the holdout. The SQL counts from the first day of data, and the check proves the gap.
+
+![Revenue baselines](images/03_revenue_baselines.png)
+
+![Demand baselines](images/03_demand_baselines.png)
+
+**The demand bar moves.** For a 28-day horizon the last four same weekdays carry more signal than one day a year ago, which brings last
+year's noise and festivals that have since moved. Thursday's demand models have to beat 14.4%, not 17.1%. Revenue keeps the seasonal
+naive, and a model has to beat it in at least 12 of the 16 origins (one-sided sign test, p = 0.038), not only on average.
+
 ## Method
 - **Data:** a seeded generator (`src/generate_data.py`) writes 11 raw extracts and an answer key. Synthetic data was a choice: true
   demand behind an empty shelf is never recorded in real life, so a real dataset could not show whether the repair works.
@@ -76,6 +109,9 @@ as well; a payday flag set too narrowly pushes part of the effect into the basel
 - **Exploratory analysis:** `notebooks/02_eda.ipynb` (cells in `src/nb02_cells.py`): growth split with window functions in DuckDB,
   trend plus fixed-season decomposition, one regression per category with store x quarter effects and date-clustered errors, a
   festival event study, offer lift and elasticity, new-store ramp, and the naive-forecast error at four levels of detail.
+- **SQL layer:** `sql/01` to `sql/06`, run by `src/build_features.py`: backtest origins from a spec with `generate_series` and
+  `LATERAL`, weekly and daily panels with window functions, point-in-time inputs with `ASOF JOIN`, offers filtered by `known_from`,
+  baseline scores with `GROUPING SETS`, and checks as a SQL table. Outputs in `data/features/` ([data dictionary](docs/data_dictionary.md)).
 - **Forecast design:** [docs/forecast_plan.md](docs/forecast_plan.md), written before any model: seasonal naive, ETS and Prophet, rolling
   backtests, a 13-week holdout, and a table of what a planner would have known on each forecast date.
 
@@ -89,15 +125,17 @@ as well; a payday flag set too narrowly pushes part of the effect into the basel
 ## Run it
 ```bash
 pip install -r requirements.txt
-./run_all.sh        # about a minute
+./run_all.sh        # about two minutes
 ```
 
 ## Repository
 ```
-src/         generate_data.py, clean.py, build_notebooks.py, nb02_cells.py, run_notebooks.py
-notebooks/   01_data_quality.ipynb, 02_eda.ipynb (executed)
+src/         generate_data.py, clean.py, build_features.py, build_notebooks.py, nb02_cells.py, nb03_cells.py, run_notebooks.py
+sql/         01_backtest_origins … 06_checks (DuckDB)
+notebooks/   01_data_quality.ipynb, 02_eda.ipynb, 03_sql_features.ipynb (executed)
 docs/        data_dictionary.md, forecast_plan.md
-data/mart/   tables the models use (raw and row-level data are regenerated)
+data/mart/   cleaned tables (raw and row-level data are regenerated)
+data/features/  point-in-time feature tables, baseline scores, checks
 images/      charts
 LEARNING.md  what I did each day, concepts, interview Q&A
 ```
