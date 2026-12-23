@@ -153,6 +153,7 @@ print(p.to_string(index=False)); print(f"\\nusual offer item-days a week: {usual
 
 
 from nb02_cells import NB02  # noqa: E402  (kept in its own file: notebook 02 is long)
+from nb03_cells import NB03  # noqa: E402
 
 
 def build(name: str, cells) -> None:
@@ -168,6 +169,6 @@ def build(name: str, cells) -> None:
 
 if __name__ == "__main__":
     filt = sys.argv[1] if len(sys.argv) > 1 else ""
-    for name, cells in {"01_data_quality.ipynb": NB01, "02_eda.ipynb": NB02}.items():
+    for name, cells in {"01_data_quality.ipynb": NB01, "02_eda.ipynb": NB02, "03_sql_features.ipynb": NB03}.items():
         if filt in name:
             build(name, cells)
