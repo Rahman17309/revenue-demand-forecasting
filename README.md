@@ -102,7 +102,7 @@ year's noise and festivals that have since moved. Thursday's demand models have 
 naive, and a model has to beat it in at least 12 of the 16 origins (one-sided sign test, p = 0.038), not only on average.
 
 ## The models: what beat the spreadsheet (day 4)
-`src/fit_models.py` fits ETS and Prophet on every backtest origin (36 revenue fits, 1,960 store-category demand fits), using only the
+`src/fit_models.py` fits ETS and Prophet on every origin, backtest, holdout and live (36 revenue fits, 1,960 store-category demand fits), using only the
 point-in-time inputs from day 3. `sql/07_model_scores.sql` scores them, and `src/score_models.py` applies the decision rule, which was
 committed to the [forecast plan](docs/forecast_plan.md) before the first model was fitted. Notebook
 [`04_models.ipynb`](notebooks/04_models.ipynb) walks through it.

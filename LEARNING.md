@@ -194,7 +194,7 @@ checks as a table so they can be printed, exported and used to stop the build.
 
 ### What I did
 - Wrote the model specifications and the decision rule into the forecast plan and committed them before fitting anything.
-- Fitted ETS and Prophet on every origin: 36 revenue fits (13 weeks ahead) and 1,960 store-category demand fits (28 days ahead),
+- Fitted ETS and Prophet on every origin (backtest, holdout and live): 36 revenue fits (13 weeks ahead) and 1,960 store-category demand fits (28 days ahead),
   in parallel, with inputs read only from the point-in-time tables.
 - Scored all models in DuckDB SQL (`sql/07_model_scores.sql`): WAPE, bias, error relative to the bar, range coverage and pinball
   loss with `GROUPING SETS`, plus a head-to-head table of origins won and lost.
