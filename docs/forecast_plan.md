@@ -71,3 +71,19 @@ A backtest is only honest if each forecast sees what a planner would have seen t
   - **Decision rule made exact:** a revenue model must beat the bar on WAPE and in at least 12 of 16 origins (one-sided sign test,
     p = 0.038). The WAPE of the seasonal naive varies by 2.6 points (sd) between origins.
 
+- 24 Dec 2026, before the first model is fitted (written and committed before any model score exists):
+  - **Model specifications, fixed now.** All models work on logs (log sales per store-day; log(1 + units) for demand), so effects
+    are multiplicative, and forecasts are turned back with exp, which gives the median.
+    - ETS: additive error, damped additive trend, additive season (52 weeks for revenue, 7 days for demand). No outside inputs.
+    - Prophet, revenue: yearly shape (6 Fourier terms), and as inputs payday days, offer item-days (`offer_input`), the Diwali
+      week and the weeks either side, Ugadi or Eid in the week, Dussehra in the week, any other festival in the week.
+    - Prophet, demand (one model per store x category): weekly shape, yearly shape (6 terms) once a series has a year of
+      history, festivals as holidays (Diwali from 10 days before, the others from 3 days before, to the day after), payday week,
+      offer items, offer depth and "an offer ended in the last 7 days".
+  - **Ranges.** ETS ranges come from the model; Prophet's from 1,000 simulated paths. Revenue ranges are scored (80% and 95%
+    coverage, pinball loss). Demand is scored on the point forecast only.
+  - **Decision rule, demand:** a model must beat the last-4-weekdays bar on WAPE by store-category-day and in at least 13 of 18
+    origins (one-sided sign test, p = 0.048).
+  - **Ladder:** naive, then ETS, then Prophet. A model is only chosen over a simpler one that passed if it also beats that one in
+    12 of 16 (revenue) or 13 of 18 (demand) origins. If nothing passes, the baseline stays.
+  - **Holdout:** scored once, for the chosen model and the bar only, after the choice is printed.
