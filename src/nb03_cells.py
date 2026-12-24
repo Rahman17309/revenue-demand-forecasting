@@ -25,10 +25,10 @@ plt.rcParams.update({"figure.dpi": 110, "savefig.dpi": 160, "savefig.bbox": "tig
 
 # the same SQL that src/build_features.py runs, so every table below can be queried here
 con = connect()
-for f in sorted(SQL.glob("*.sql")):
+for f in sorted(SQL.glob("0[1-6]_*.sql")):
     con.execute(f.read_text())
 sql = lambda s: con.sql(s).df()
-print("SQL files:", ", ".join(f.name for f in sorted(SQL.glob("*.sql"))))
+print("SQL files:", ", ".join(f.name for f in sorted(SQL.glob("0[1-6]_*.sql"))))
 print(sql("SELECT table_name, estimated_size AS approx_rows FROM duckdb_tables() ORDER BY table_name").to_string(index=False))
 '''
 

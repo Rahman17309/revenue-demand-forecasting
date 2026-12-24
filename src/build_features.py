@@ -40,7 +40,7 @@ def connect() -> duckdb.DuckDBPyConnection:
 
 def main() -> None:
     con = connect()
-    for f in sorted(SQL.glob("*.sql")):
+    for f in sorted(SQL.glob("0[1-6]_*.sql")):
         con.execute(f.read_text())
         print("ran", f.name)
 
