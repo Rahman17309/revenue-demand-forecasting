@@ -28,6 +28,7 @@ def connect() -> duckdb.DuckDBPyConnection:
     con = duckdb.connect()
     con.execute("SET threads = 1")
     con.execute(f"CREATE VIEW revenue_weekly AS SELECT * FROM read_csv('{(FEAT / 'revenue_weekly.csv').as_posix()}', header = true)")
+    con.execute(f"CREATE VIEW backtest_origins AS SELECT * FROM read_csv('{(FEAT / 'backtest_origins.csv').as_posix()}', header = true)")
     con.execute(f"CREATE VIEW demand_asof AS SELECT * FROM '{(FEAT / 'demand_asof.parquet').as_posix()}'")
     con.execute(f"CREATE VIEW revenue_forecasts AS SELECT * FROM read_csv('{(MODELS / 'revenue_forecasts.csv').as_posix()}', header = true)")
     con.execute(f"CREATE VIEW demand_forecasts AS SELECT * FROM '{(MODELS / 'demand_forecasts.parquet').as_posix()}'")
