@@ -42,7 +42,7 @@ in rupees, net of GST. History runs from Mon 3 Apr 2023 to Sun 29 Nov 2026; cale
 | `calendar.csv` | day, to 28 Feb 2027 | festivals, days to the next one, payday week, stores open |
 | `promo_plan.csv` | day x category | items on offer, average discount and `known_from`, the date the offer was agreed |
 
-## Feature tables (`data/features`, built by `sql/*.sql` through `src/build_features.py`, committed)
+## Feature tables (`data/features`, built by `sql/01` to `sql/06` through `src/build_features.py`, committed)
 Every row describes one forecast as it stood on its origin (the Monday it is made). Inputs carry the date they came from, and
 `sql/06_checks.sql` fails the build if any of them is on or after the origin.
 
@@ -62,6 +62,19 @@ Rules worth knowing:
 - Demand rows exist only for stores that had traded 28 days by the origin.
 - `naive_forecast` for demand falls back to the 4-weekday mean when there is no same day last year or no full 28-day level a year
   earlier (`naive_method` says which).
+
+## Model outputs (`data/models`, built by `src/fit_models.py` and `src/score_models.py`, committed)
+| File | Grain | Contents |
+|---|---|---|
+| `revenue_forecasts.csv` | origin x week ahead x model (936 rows) | `purpose` (backtest, holdout, live), forecast, 80% and 95% range (ETS and Prophet only), actual |
+| `demand_forecasts.parquet` | origin x store x category x day x model (219,520 rows) | the same for 4 demand forecasts; forecast is 0 on planned closure days |
+| `revenue_model_scores.csv` | model x slice | WAPE, bias, `rel_mae` (absolute error / the bar's, on the same rows), 80% and 95% coverage, 80% width, pinball loss |
+| `demand_model_scores.csv` | grain (day, week) x model x slice | WAPE, bias, `rel_mae`, overall and by weeks ahead, category, festival fortnight and origin |
+| `head_to_head.csv` | target x model x other model | origins won and lost, mean and sd of the WAPE gap |
+| `selection.json` | target | each step of the decision rule, its sign test and the model chosen |
+| `fit_log.json` | run | fits, ETS fallbacks (0), series too short for a yearly shape, run time |
+
+All scores are on backtest origins. The holdout is scored only in notebook 04, once, for the chosen models and the bars.
 
 ## Generator assumptions
 Weekday, payday-week, summer and festival effects differ by category. Volume grows 5.5% a year and slows to 2% from July 2025. Price

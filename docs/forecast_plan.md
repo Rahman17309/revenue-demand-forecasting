@@ -87,3 +87,12 @@ A backtest is only honest if each forecast sees what a planner would have seen t
   - **Ladder:** naive, then ETS, then Prophet. A model is only chosen over a simpler one that passed if it also beats that one in
     12 of 16 (revenue) or 13 of 18 (demand) origins. If nothing passes, the baseline stays.
   - **Holdout:** scored once, for the chosen model and the bar only, after the choice is printed.
+- 24 Dec 2026, after the backtest (`notebooks/04_models.ipynb`):
+  - **Revenue: ETS.** 4.82% WAPE against 5.75% for the bar, better in 15 of 16 origins. Prophet passed the bar (4.79%, 12 of 16)
+    but tied ETS 8-8, so the simpler model stays.
+  - **Demand: Prophet.** 11.4% WAPE by day against 14.4%, better in 18 of 18 origins. ETS failed (15.1%, 6 of 18).
+  - **Ranges are calibrated from backtest errors**, not taken from the model: ETS's own 80% range held in 65% of backtest weeks.
+    The calibrated range is the forecast x exp of the 10th and 90th percentile of the 208 backtest log errors (2.5th and 97.5th
+    for 95%).
+  - **The holdout has been used.** Any model added after today (for example ETS with a festival adjustment) is chosen on the
+    backtest alone, and its holdout score is reported as optimistic.
