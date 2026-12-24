@@ -189,3 +189,69 @@ store-days would give the backtest knowledge of closures nobody could have predi
 A: Row counts against what the grain implies, uniqueness of the key, every input dated before its origin, no test window touching the
 holdout, and reconciliation to a known total (here planned minus actual store-days equals the unplanned closures, 10 days). I keep the
 checks as a table so they can be printed, exported and used to stop the build.
+
+## Day 4 (Thu 24 Dec 2026): models and validation
+
+### What I did
+- Wrote the model specifications and the decision rule into the forecast plan and committed them before fitting anything.
+- Fitted ETS and Prophet on every origin: 36 revenue fits (13 weeks ahead) and 1,960 store-category demand fits (28 days ahead),
+  in parallel, with inputs read only from the point-in-time tables.
+- Scored all models in DuckDB SQL (`sql/07_model_scores.sql`): WAPE, bias, error relative to the bar, range coverage and pinball
+  loss with `GROUPING SETS`, plus a head-to-head table of origins won and lost.
+- Applied the rule in code: ETS for revenue (4.82% vs 5.75%, 15 of 16 origins), Prophet for demand (11.4% vs 14.4%, 18 of 18).
+- Found the model ranges too narrow (ETS 80% range held in 65% of weeks) and sized the range from backtest errors instead.
+- Scored the holdout once: ETS 4.9% vs 7.3% for revenue, Prophet 11.1% vs 15.3% for demand.
+
+### Key concepts
+- **Pre-registration.** Writing the model settings and the winning rule down before seeing scores stops the results from choosing
+  the rules. Without it, it is too easy to find a reason to drop Prophet's bad first origin, or to report only the festival weeks.
+- **Rolling-origin backtest.** Refit at each origin on everything before it, forecast the next horizon, repeat. It tests the
+  process you will run every month, and gives one score per origin, so you can see how much scores move between windows.
+- **Sign test across origins.** Count the origins where model A beats model B; under "no difference" that count is binomial
+  with p = 0.5. It ignores the size of each win, so one lucky origin cannot carry the result. 12 of 16 is p = 0.038.
+- **Parsimony rule.** When two models tie, keep the simpler: fewer things to break, easier to explain. ETS and Prophet tied 8-8.
+- **ETS.** Exponential smoothing with error, trend and season terms; "damped" bends the trend flat over the horizon. It has no
+  outside inputs, so it cannot know Diwali moved or that this week has payday in it.
+- **Prophet.** A regression on trend, Fourier terms for the yearly shape, holiday windows and extra inputs. Good when known-ahead
+  inputs drive the series; it needs enough history to separate the yearly shape from festivals.
+- **Interval coverage.** The share of actuals inside the stated range. A model's own range assumes the model is right; backtest
+  errors include the model being wrong. Split-conformal: take the quantiles of past forecast errors and put them around the new forecast.
+- **Pinball (quantile) loss.** Scores a quantile forecast: misses above the 90th percentile cost 0.9 per unit, misses below it 0.1.
+  Averaging it over several quantiles scores the whole range, not just its centre.
+- **Spending the holdout.** Once you have looked at the holdout, it is no longer a clean test for anything you change because of it.
+
+### Interview Q&A
+
+**Q: How did you choose between ETS and Prophet for revenue?**
+A: On a rule I committed before fitting: beat the seasonal naive on WAPE and in at least 12 of 16 origins, and beat any simpler model
+that passed the same way. Both beat the naive (ETS in 15 of 16, Prophet in 12). Against each other they split 8-8 and the mean gap was
+0.05 points with a 2.0-point spread, so the simpler ETS won. I'd re-test Prophet as history grows: it was ahead from 120 weeks on.
+
+**Q: Prophet scored badly on the first origin. Why not drop that origin?**
+A: Because I would only be dropping it after seeing it hurt Prophet. The origin is a real situation: a model fitted on exactly two years.
+Prophet even warns that its yearly shape is under-identified there. The honest statement is "Prophet needs more than two years of
+weekly data here", not a better average.
+
+**Q: Why did Prophet win so clearly for store demand but not for company revenue?**
+A: At store-category-day level, festivals, payday and offers move demand a lot and are known in advance, and the 28-day horizon sees
+the whole offer calendar. Prophet uses all of that; the bar and ETS cannot. It won in all 18 origins and all 8 categories, most in
+Snacks & Sweets and Staples. At company level, errors average out and weeks 10 to 13 have no agreed offers, so the inputs add less.
+
+**Q: Your ETS model gave an 80% interval. How do you know if it is right?**
+A: I counted: across 208 backtest weeks, 65% of actuals fell inside it. That is too narrow, because the model's range assumes the model
+is correct. I replaced it with a range built from the backtest errors (the 10th and 90th percentiles of log error), then tested that on
+the holdout: it held in 11 of 13 weeks.
+
+**Q: What was the biggest miss on the holdout, and what would you do about it?**
+A: The Diwali build-up week of 2 Nov 2026: ETS was 25.7% low, above its 95% range, and that one week was 57% of the 13-week error.
+ETS has no festival input. In production I'd flag festival weeks for a planner override now, and test an ETS with a festival
+adjustment on the backtest only, since the holdout has been seen and would flatter it.
+
+**Q: What is WAPE and why use it instead of MAPE?**
+A: Total absolute error divided by total actual. It weights each period by its size, so small stores and near-zero days cannot dominate,
+and it reads as "percent of volume we got wrong". MAPE explodes on small actuals. I report bias next to it, because errors that cancel
+in WAPE terms can still be a steady overshoot.
+
+**Q: How do you keep 2,000 model fits reproducible?**
+A: Fixed seeds for Prophet's fit and its simulated paths, single-threaded DuckDB, sorted outputs, and a rerun that must produce the
+same files. The fits run in parallel per origin, but each origin's result does not depend on the others, so the order does not matter.
