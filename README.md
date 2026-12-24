@@ -4,9 +4,9 @@ Tamarind Lane, a fictional 12-store grocery chain in Hyderabad, Bengaluru and Vi
 That fails when Diwali moves by three weeks, and when last year's "sales" were really the size of the delivery. This project builds two
 forecasts, tests them the way they would be used, and shows how far each can be trusted.
 
-> **Status: in progress, day 3 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design, exploratory analysis,
-> and the SQL layer (backtest splits, point-in-time feature tables, baselines, leakage checks). No forecasting model has been fitted
-> yet. Next: seasonal naive vs ETS vs Prophet on the rolling backtest.
+> **Status: in progress, day 4 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design, exploratory analysis,
+> the SQL layer, and the models: seasonal naive vs ETS vs Prophet on the rolling backtest, then the holdout once. Next: the
+> planning dashboard.
 
 ## The business questions
 1. **Finance:** what will net sales be over the next 13 weeks, and what range should the cash plan survive?
@@ -101,6 +101,52 @@ the last demand windows inside the holdout. The SQL counts from the first day of
 year's noise and festivals that have since moved. Thursday's demand models have to beat 14.4%, not 17.1%. Revenue keeps the seasonal
 naive, and a model has to beat it in at least 12 of the 16 origins (one-sided sign test, p = 0.038), not only on average.
 
+## The models: what beat the spreadsheet (day 4)
+`src/fit_models.py` fits ETS and Prophet on every backtest origin (36 revenue fits, 1,960 store-category demand fits), using only the
+point-in-time inputs from day 3. `sql/07_model_scores.sql` scores them, and `src/score_models.py` applies the decision rule, which was
+committed to the [forecast plan](docs/forecast_plan.md) before the first model was fitted. Notebook
+[`04_models.ipynb`](notebooks/04_models.ipynb) walks through it.
+
+| | Bar | ETS | Prophet | Chosen |
+|---|---|---|---|---|
+| **Revenue**, 16 origins x 13 weeks, WAPE | 5.75% (same week last year) | **4.82%**, better in 15 of 16 | 4.79%, better in 12 of 16 | **ETS**: Prophet tied it 8-8 |
+| Revenue, festival weeks | 10.0% | 8.2% | 6.7% | |
+| **Demand**, 18 origins x 28 days, WAPE by store-category-day | 14.4% (last 4 same weekdays) | 15.1%, better in 6 of 18 | **11.4%**, better in 18 of 18 | **Prophet** |
+| Demand, by store-category-week | 9.6% | 11.4% | 7.1% | |
+| Demand bias, fortnight before a festival | -5.5% | -4.4% | -0.4% | |
+
+![Revenue models by origin and by weeks ahead](images/04_revenue_models.png)
+
+**Revenue: the simpler model wins.** ETS and Prophet both beat last year's copy by about 0.9 points, but against each other they
+split the origins 8-8, and the mean gap (0.05 points) is tiny next to its spread (sd 2.0 points). Prophet's worst origin is the one
+with exactly two years of history (9.0% against 3.3% for ETS); from 120 weeks on it is ahead on average. That is a reason to re-test
+it as history grows, not to pick it on the subset where it looks good.
+
+**Demand: the inputs win.** For store demand, Prophet's festivals, payday and offer inputs pay off in every origin and every
+category, most in Snacks & Sweets (15.9% to 11.7%) and Staples (16.3% to 12.5%). ETS, without them, is a noisier version of the
+4-weekday mean.
+
+![Demand models by category](images/04_demand_models.png)
+
+**The model's own range is too narrow.** ETS's 80% range held in 65% of backtest weeks (Prophet's in 57%): a festival the model cannot
+see lands outside it. The range Finance gets is sized from the 208 backtest errors instead: forecast -7.6% to +6.5% for 80%.
+
+![ETS range in the 2025 Diwali season](images/04_revenue_range.png)
+
+**The holdout, scored once** (31 Aug to 29 Nov 2026, after the choice was printed):
+
+| | Bar | Chosen model |
+|---|---|---|
+| Revenue, 13 weeks, WAPE | 7.3% | **4.9%** (ETS); calibrated 80% range held in 11 of 13 weeks |
+| Demand, 3 windows x 28 days, WAPE by day | 15.3% | **11.1%** (Prophet), better in all 3 windows (11.2% vs 18.8% in the one into Diwali) |
+
+![Holdout](images/04_holdout.png)
+
+One week carries most of the revenue error: the Diwali build-up week of 2 Nov 2026, where ETS was 25.7% low, above its 95% range.
+It is 57% of the 13-week absolute error; without it the WAPE is 2.3%. ETS has no festival input, so the forecast Finance gets flags
+that week by hand. A festival-adjusted ETS is the obvious next model, but the holdout has now been seen, so it would have to be
+chosen on the backtest alone.
+
 ## Method
 - **Data:** a seeded generator (`src/generate_data.py`) writes 11 raw extracts and an answer key. Synthetic data was a choice: true
   demand behind an empty shelf is never recorded in real life, so a real dataset could not show whether the repair works.
@@ -112,6 +158,10 @@ naive, and a model has to beat it in at least 12 of the 16 origins (one-sided si
 - **SQL layer:** `sql/01` to `sql/06`, run by `src/build_features.py`: backtest origins from a spec with `generate_series` and
   `LATERAL`, weekly and daily panels with window functions, point-in-time inputs with `ASOF JOIN`, offers filtered by `known_from`,
   baseline scores with `GROUPING SETS`, and checks as a SQL table. Outputs in `data/features/` ([data dictionary](docs/data_dictionary.md)).
+- **Models:** `src/fit_models.py`: ETS (statsmodels, damped trend, 52-week or 7-day season, on logs) and Prophet (yearly shape,
+  festivals, payday, offers) for every origin, in parallel. `sql/07_model_scores.sql`: WAPE, bias, error against the bar, range
+  coverage and pinball loss with `GROUPING SETS`, ranks within each origin, and head-to-head wins. `src/score_models.py`: the
+  decision rule as code (`data/models/selection.json`).
 - **Forecast design:** [docs/forecast_plan.md](docs/forecast_plan.md), written before any model: seasonal naive, ETS and Prophet, rolling
   backtests, a 13-week holdout, and a table of what a planner would have known on each forecast date.
 
@@ -121,21 +171,25 @@ naive, and a model has to beat it in at least 12 of the 16 origins (one-sided si
   would do worse.
 - Lost files: the rupee total is exact, but the split by item is an estimate (27.7% WAPE across those 2,343 cells).
 - Before 1 Jul 2023 empty shelves were not logged, so demand models start on 3 Jul 2023.
+- Demand is scored on the point forecast only; its ranges are not yet checked.
+- Prophet warns that two years of weekly history is just short of what its yearly shape needs; that origin is kept, since dropping it
+  after seeing its score would bias the comparison.
 
 ## Run it
 ```bash
 pip install -r requirements.txt
-./run_all.sh        # under a minute
+./run_all.sh        # about 7 minutes, most of it the 1,960 Prophet demand fits
 ```
 
 ## Repository
 ```
-src/         generate_data.py, clean.py, build_features.py, build_notebooks.py, nb02_cells.py, nb03_cells.py, run_notebooks.py
-sql/         01_backtest_origins … 06_checks (DuckDB)
-notebooks/   01_data_quality.ipynb, 02_eda.ipynb, 03_sql_features.ipynb (executed)
+src/         generate_data.py, clean.py, build_features.py, fit_models.py, score_models.py, build_notebooks.py, nb02-04_cells.py, run_notebooks.py
+sql/         01_backtest_origins … 06_checks, 07_model_scores (DuckDB)
+notebooks/   01_data_quality.ipynb, 02_eda.ipynb, 03_sql_features.ipynb, 04_models.ipynb (executed)
 docs/        data_dictionary.md, forecast_plan.md
 data/mart/   cleaned tables (raw and row-level data are regenerated)
 data/features/  point-in-time feature tables, baseline scores, checks
+data/models/    forecasts for every origin and model, scores, head-to-head, the model choice
 images/      charts
 LEARNING.md  what I did each day, concepts, interview Q&A
 ```
