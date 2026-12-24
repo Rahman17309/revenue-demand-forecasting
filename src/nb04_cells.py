@@ -146,7 +146,7 @@ ax.legend(frameon=False, loc="upper left", fontsize=8.5, ncol=3); ax.set_ylim(10
 c80 = cov.loc["ETS", "coverage_80"]
 ax.set_title(f"ETS's 80% range held in {c80:.0%} of backtest weeks: too narrow for a cash plan")
 plt.savefig(IMG / "04_revenue_range.png"); plt.show()
-print(e.assign(inside80=lambda d: (d.actual >= d.lo80) & (d.actual <= d.hi80))[["horizon", "week_start", "forecast", "lo80", "hi80", "actual", "inside80"]].round(0).to_string(index=False))"""),
+print(e.assign(inside80=lambda d: (d.actual >= d.lo80) & (d.actual <= d.hi80))[["horizon", "week_start", "forecast", "lo80", "hi80", "actual", "inside80"]].to_string(index=False, float_format=lambda x: f"{x:,.0f}"))"""),
     ("md", """\
 **Reading it.** The model ranges are too narrow: ETS's 80% range held in 65% of backtest weeks and its 95% range in 85%; Prophet's
 in 57% and 70%. ETS ranges assume the model is right and only the noise is random, so a festival it cannot see lands outside.

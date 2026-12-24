@@ -172,13 +172,14 @@ chosen on the backtest alone.
 - Lost files: the rupee total is exact, but the split by item is an estimate (27.7% WAPE across those 2,343 cells).
 - Before 1 Jul 2023 empty shelves were not logged, so demand models start on 3 Jul 2023.
 - Demand is scored on the point forecast only; its ranges are not yet checked.
-- Prophet warns that two years of weekly history is just short of what its yearly shape needs; that origin is kept, since dropping it
-  after seeing its score would bias the comparison.
+- Prophet warns when it fits a yearly shape on under two years of history: the first revenue origin (104 weeks) and the early demand
+  origins. Those fits are kept, since dropping them after seeing their scores would bias the comparison. 192 of the 1,960 demand
+  fits (new stores) had under a year of history and get no yearly shape.
 
 ## Run it
 ```bash
 pip install -r requirements.txt
-./run_all.sh        # about 7 minutes, most of it the 1,960 Prophet demand fits
+./run_all.sh        # 7 min 39 s on 2 cores, most of it the 1,960 Prophet demand fits
 ```
 
 ## Repository
