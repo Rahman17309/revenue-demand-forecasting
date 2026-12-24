@@ -1,0 +1,85 @@
+{
+  "revenue": {
+    "bar": "same week last year",
+    "chosen": "ETS",
+    "wins_needed": 12,
+    "steps": [
+      {
+        "model": "ETS",
+        "chosen": true,
+        "tests": [
+          {
+            "against": "same week last year",
+            "wape": 0.04816616856522271,
+            "wape_against": 0.05749445816209639,
+            "wins": 15,
+            "origins": 16,
+            "p_one_sided": 0.0002593994140625,
+            "passed": true
+          }
+        ]
+      },
+      {
+        "model": "Prophet",
+        "chosen": false,
+        "tests": [
+          {
+            "against": "same week last year",
+            "wape": 0.047850469305915314,
+            "wape_against": 0.05749445816209639,
+            "wins": 12,
+            "origins": 16,
+            "p_one_sided": 0.0384063720703125,
+            "passed": true
+          },
+          {
+            "against": "ETS",
+            "wape": 0.047850469305915314,
+            "wape_against": 0.04816616856522271,
+            "wins": 8,
+            "origins": 16,
+            "p_one_sided": 0.5981903076171875,
+            "passed": false
+          }
+        ]
+      }
+    ]
+  },
+  "demand": {
+    "bar": "last 4 same weekdays",
+    "chosen": "Prophet",
+    "wins_needed": 13,
+    "steps": [
+      {
+        "model": "ETS",
+        "chosen": false,
+        "tests": [
+          {
+            "against": "last 4 same weekdays",
+            "wape": 0.150598002770077,
+            "wape_against": 0.1443515989353226,
+            "wins": 6,
+            "origins": 18,
+            "p_one_sided": 0.951873779296875,
+            "passed": false
+          }
+        ]
+      },
+      {
+        "model": "Prophet",
+        "chosen": true,
+        "tests": [
+          {
+            "against": "last 4 same weekdays",
+            "wape": 0.11440395332913737,
+            "wape_against": 0.1443515989353226,
+            "wins": 18,
+            "origins": 18,
+            "p_one_sided": 3.814697265625e-06,
+            "passed": true
+          }
+        ]
+      }
+    ]
+  }
+}

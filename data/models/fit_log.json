@@ -1,0 +1,11 @@
+{
+  "demand_ets_fallbacks": 0,
+  "demand_origins": 22,
+  "demand_rows": 219520,
+  "demand_seconds": 363.7,
+  "demand_series_fits": 1960,
+  "demand_series_without_yearly_shape": 192,
+  "revenue_origins": 18,
+  "revenue_rows": 936,
+  "revenue_seconds": 7.7
+}
