@@ -255,3 +255,65 @@ in WAPE terms can still be a steady overshoot.
 **Q: How do you keep 2,000 model fits reproducible?**
 A: Fixed seeds for Prophet's fit and its simulated paths, single-threaded DuckDB, sorted outputs, and a rerun that must produce the
 same files. The fits run in parallel per origin, but each origin's result does not depend on the others, so the order does not matter.
+
+## Day 5 (Fri 25 Dec 2026): the planning dashboard
+
+### What I did
+- Wrote `sql/08_dashboard.sql`: one table per thing the page shows, read from the day-4 forecasts, with window functions for the
+  running count of origins won, ranks and store shares.
+- Built the page in `src/dashboard.py` from a template: 14 tie-out checks first (scores against `selection.json`, the holdout
+  numbers in the README, history against the company mart, store shares against weekly revenue, demand WAPE recombined from 96
+  pairs), and the HTML is only written if all pass.
+- Designed a new look for this project: a dark planning cockpit with the 13-week fan chart as the hero, Space Grotesk and Inter Tight,
+  ECharts 6, everything inlined into one 1.0 MB file.
+- Added scenario controls (like-for-like override, store closure, range level, festival spread, cash floor), a backtest scrubber over
+  all 17 forecast dates, and a store x category heat map for the 28-day demand.
+- Wrote a Playwright check that compares the page's numbers with the build, drives every control and fails on JS errors or sideways
+  scroll at 390 px (11 of 11 pass). It caught range edges that did not tie to the build, because the quantiles had been rounded
+  to 6 decimals in the payload. Looking at the screenshots caught line labels that never drew (ECharts skips labels on a line with
+  no symbol).
+- Tested a festival-week range on the holdout: 9 of 13 weeks inside against 11 for the pooled range, so it stays off.
+
+### Key concepts
+- **Range of a total vs sum of ranges.** Weekly errors partly cancel over 13 weeks, so the quarter's range is narrower than 13 weekly
+  ranges added up (-5.3% to +3.3% against -7.6% to +6.5% a week). Size it from errors on totals, here the 16 backtest quarters.
+- **Probability of a threshold from empirical errors.** P(week below floor) = share of past log errors e with forecast x exp(e)
+  below the floor. No distribution is assumed; it is only as good as the 208 errors behind it.
+- **Scenario vs forecast.** A scenario is a planner's override on top of the model, shown as such. The model is not refitted, and
+  the range is scaled with the override rather than recomputed, which assumes the override does not change how wrong the model is.
+- **Conditional calibration.** A range can be right on average and wrong for a subgroup. Splitting by subgroup only helps if the
+  subgroup is alike: "festival weeks" mixes Diwali (ETS far too low) with Ganesh Chaturthi (ETS slightly high).
+- **Build-as-test.** The page is an output of the pipeline, so it gets checks like any other output: numbers tie to their source
+  before writing, and a browser test checks what a user sees after.
+- **In-sample flattery.** For backtest windows, the calibrated range was sized from errors that include that window, so its
+  coverage there is optimistic. The holdout is the fair test; the page says so.
+
+### Interview Q&A
+**Q: Finance wants one number and a range for the quarter. How did you build the range?**
+A: From backtest errors on 13-week totals, not by adding weekly ranges. Over 16 backtest quarters the total's log error ran from -5.3%
+to +3.3% (10th to 90th percentile), so the plan is Rs 19.40 cr with an 80% range of Rs 18.38 to 20.03 cr. I'd tell them the edges
+come from 16 quarters and are rough, and that the range assumes no festival as big as Diwali falls in the window.
+
+**Q: You added a "festival weeks get their own spread" option. Why is it off by default?**
+A: Because it did worse. The 26 festival-week errors are skewed upward, so the range for those weeks was -0.8% to +32.7%. On the
+holdout that missed Ganesh Chaturthi and Dussehra, where ETS was a little high, and held in 9 of 13 weeks against 11 for the
+pooled range. The option was added after the holdout had been seen, so the holdout can reject it but not pick it.
+
+**Q: How do you make sure a dashboard shows the same numbers as the analysis?**
+A: Two layers. Before writing the page, the build recomputes the published scores and checks them against the saved results; if any
+differ, no page. After, a headless browser reads the numbers the page itself computes with no scenario set and compares them with
+the build's headline. That second check caught a rounding I had introduced in the data payload.
+
+**Q: Why would the store-demand forecast be 5.9% below the last four weeks?**
+A: The last four weeks (2 to 29 Nov) contained Diwali. A "last 4 same weekdays" rule repeats them; Prophet has the festival calendar
+and knows it is over, so it cuts Snacks & Sweets by 17.8% and Beverages by 13.0%. Prophet beat the rule on the backtest in 84 of 96
+store-category pairs, so I trust the cut, and I'd still check the biggest cuts with the store managers.
+
+**Q: What does the cash-floor slider actually compute?**
+A: For each week, the share of the 208 backtest log errors that would put the actual below the floor, given that week's forecast.
+It is an empirical probability with no distribution assumed. At a Rs 135 L floor, the weeks of 7 and 14 Dec, 18 Jan and 8 and 15 Feb
+are above a 1-in-10 chance.
+
+**Q: What would you change if this went to real planners?**
+A: Feed it from the scheduled pipeline rather than a static build, add demand ranges once they are backtested, let a planner save a
+named scenario, and record every override next to the actual so we can score the planners against the model.
