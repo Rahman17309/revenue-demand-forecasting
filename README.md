@@ -4,9 +4,12 @@ Tamarind Lane, a fictional 12-store grocery chain in Hyderabad, Bengaluru and Vi
 That fails when Diwali moves by three weeks, and when last year's "sales" were really the size of the delivery. This project builds two
 forecasts, tests them the way they would be used, and shows how far each can be trusted.
 
-> **Status: in progress, day 4 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design, exploratory analysis,
-> the SQL layer, and the models: seasonal naive vs ETS vs Prophet on the rolling backtest, then the holdout once. Next: the
-> planning dashboard.
+> **Status: in progress, day 5 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design, exploratory analysis,
+> the SQL layer, the models (seasonal naive vs ETS vs Prophet, holdout scored once) and the planning dashboard. Next: rupee impact
+> of the forecast against "copy last year" and the recommendations.
+>
+> **[Open the planning dashboard](https://rahman17309.github.io/work/forecast-cockpit-dashboard.html)** (one self-contained file,
+> also in [`dashboard/`](dashboard/tamarind_planning_cockpit.html)).
 
 ## The business questions
 1. **Finance:** what will net sales be over the next 13 weeks, and what range should the cash plan survive?
@@ -147,6 +150,47 @@ It is 57% of the 13-week absolute error; without it the WAPE is 2.3%. ETS has no
 that week by hand. A festival-adjusted ETS is the obvious next model, but the holdout has now been seen, so it would have to be
 chosen on the backtest alone.
 
+## The planning dashboard (day 5)
+One page for the people who use the forecast: Finance's 13-week number and range, and each store's 28 days of units.
+`sql/08_dashboard.sql` reads the day-4 forecasts (nothing is refitted), `src/dashboard.py` sizes the ranges as notebook 04 did and
+runs **14 tie-out checks** before it writes the page, and `src/screenshot_dashboard.py` opens it in headless Chromium and uses it
+(**11 browser checks**). Notebook [`05_dashboard.ipynb`](notebooks/05_dashboard.ipynb) walks through both.
+
+![Planning cockpit](images/05_cockpit.png)
+
+| What the page says | Number |
+|---|---|
+| Revenue plan, 13 weeks from 30 Nov 2026 (ETS) | **Rs 19.40 cr** |
+| 80% range for the 13-week total (from the 16 backtest quarters) | Rs 18.38 cr to Rs 20.03 cr (-5.3% to +3.3%) |
+| Same weeks last year, scaled | Rs 20.22 cr: the plan is 4.1% lower, and lower in all 13 weeks |
+| Weekly 80% range (from the 208 backtest weeks) | forecast -7.6% to +6.5% |
+| Store demand, next 28 days (Prophet) | **494,787 units**, 5.9% under the last 28 days (525,883) |
+| Snacks & Sweets / Beverages | **-17.8%** / -13.0%; Personal Care +5.6%, Bakery +4.4% |
+| Store-category pairs where Prophet beat the 4-weekday rule on the backtest | 84 of 96 |
+
+**How it works.** Planners can change things the model does not know about, and the range moves with them: a like-for-like
+override, closing a store for some weeks (it loses its 13.8% to 4.5% share of recent sales), the range level (50 / 80 / 95%), and a
+weekly cash floor that turns each week's forecast into a chance of falling below it, read off the backtest errors. A scrubber
+replays all 17 forecast dates (16 backtest, then the holdout) with the actual, ETS and last year's copy, so a planner can see where the
+model was trusted and where it missed. Store demand is a 12 x 8 heat map of next-28-days against last-28-days; a cell opens that
+store's category.
+
+![Backtest scrubber](images/05_scrubber.png)
+
+**An option that looked smarter and did worse.** ETS misses in festival weeks, so sizing those weeks from their own 26 backtest errors
+looks like the fix. Their 80% range is skewed (-0.8% to +32.7%), because ETS was mostly low in festival weeks; on the holdout it
+missed two festival weeks where ETS was slightly high (Ganesh Chaturthi +0.8%, Dussehra +2.5%) and held in **9 of 13** weeks
+against **11 of 13** for the pooled range. The page shows the option with that result and keeps the range fixed in the plan.
+
+**Store demand: the last four weeks contained Diwali.** The 4-weekday rule is the last 28 days again (2 to 29 Nov). Prophet knows the
+festival has passed, and cuts Snacks & Sweets by 17.8% and Beverages by 13.0%.
+
+![Store demand](images/05_store_demand.png)
+
+**Design.** A dark "planning cockpit": Space Grotesk and Inter Tight, ECharts 6, fonts and library inlined (1.0 MB, no external
+requests), labels on the lines rather than legends, and a week strip under the chart so every number is readable without hovering.
+It works at 390 px with no sideways scroll.
+
 ## Method
 - **Data:** a seeded generator (`src/generate_data.py`) writes 11 raw extracts and an answer key. Synthetic data was a choice: true
   demand behind an empty shelf is never recorded in real life, so a real dataset could not show whether the repair works.
@@ -162,6 +206,9 @@ chosen on the backtest alone.
   festivals, payday, offers) for every origin, in parallel. `sql/07_model_scores.sql`: WAPE, bias, error against the bar, range
   coverage and pinball loss with `GROUPING SETS`, ranks within each origin, and head-to-head wins. `src/score_models.py`: the
   decision rule as code (`data/models/selection.json`).
+- **Dashboard:** `sql/08_dashboard.sql` (model vs bar per origin with a running count of wins and `rank()`, store shares with
+  `sum() OVER ()`, store demand next vs last 28 days), `src/dashboard.py` (14 checks, then one HTML file with ECharts and fonts
+  inlined), `src/screenshot_dashboard.py` (Playwright: numbers against the build, every control, 390 px, screenshots).
 - **Forecast design:** [docs/forecast_plan.md](docs/forecast_plan.md), written before any model: seasonal naive, ETS and Prophet, rolling
   backtests, a 13-week holdout, and a table of what a planner would have known on each forecast date.
 
@@ -171,7 +218,9 @@ chosen on the backtest alone.
   would do worse.
 - Lost files: the rupee total is exact, but the split by item is an estimate (27.7% WAPE across those 2,343 cells).
 - Before 1 Jul 2023 empty shelves were not logged, so demand models start on 3 Jul 2023.
-- Demand is scored on the point forecast only; its ranges are not yet checked.
+- Demand is scored on the point forecast only; its ranges are not yet checked, so the dashboard shows no demand range.
+- The 13-week total range comes from 16 quarters, so its edges are rough. The store-closure scenario assumes the store's recent
+  share holds and no trade moves to the other stores.
 - Prophet warns when it fits a yearly shape on under two years of history: the first revenue origin (104 weeks) and the early demand
   origins. Those fits are kept, since dropping them after seeing their scores would bias the comparison. 192 of the 1,960 demand
   fits (new stores) had under a year of history and get no yearly shape.
@@ -181,12 +230,16 @@ chosen on the backtest alone.
 pip install -r requirements.txt
 ./run_all.sh        # 7 min 39 s on 2 cores, most of it the 1,960 Prophet demand fits
 ```
+The dashboard steps alone (`python src/dashboard.py && python src/screenshot_dashboard.py`) take about 10 seconds; the browser check needs
+Chromium for Playwright (`python -m playwright install chromium`).
 
 ## Repository
 ```
-src/         generate_data.py, clean.py, build_features.py, fit_models.py, score_models.py, build_notebooks.py, nb02-04_cells.py, run_notebooks.py
-sql/         01_backtest_origins … 06_checks, 07_model_scores (DuckDB)
-notebooks/   01_data_quality.ipynb, 02_eda.ipynb, 03_sql_features.ipynb, 04_models.ipynb (executed)
+src/         generate_data.py, clean.py, build_features.py, fit_models.py, score_models.py, dashboard.py, screenshot_dashboard.py,
+             build_notebooks.py, nb02-05_cells.py, run_notebooks.py
+sql/         01_backtest_origins … 06_checks, 07_model_scores, 08_dashboard (DuckDB)
+notebooks/   01_data_quality.ipynb, 02_eda.ipynb, 03_sql_features.ipynb, 04_models.ipynb, 05_dashboard.ipynb (executed)
+dashboard/   tamarind_planning_cockpit.html (built), template.html, checks.json, browser_check.json, vendor/ (ECharts, fonts)
 docs/        data_dictionary.md, forecast_plan.md
 data/mart/   cleaned tables (raw and row-level data are regenerated)
 data/features/  point-in-time feature tables, baseline scores, checks
