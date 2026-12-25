@@ -1,0 +1,61 @@
+{
+  "passed": 11,
+  "total": 11,
+  "checks": [
+    {
+      "check": "default plan and 80% range match the Python build (within rupee rounding of 13 weeks)",
+      "passed": true,
+      "detail": "plan 193,995,864 vs 193,995,865"
+    },
+    {
+      "check": "headline shows the plan in crore",
+      "passed": true,
+      "detail": "Plan for Rs 19.40 cr in the 13 weeks to 28 Feb 2027."
+    },
+    {
+      "check": "like-for-like +3% moves the plan by +3%",
+      "passed": true,
+      "detail": "+3.0000%"
+    },
+    {
+      "check": "closing S04 for 4 weeks removes its share of those 4 weeks only",
+      "passed": true,
+      "detail": "-Rs 8,143,849"
+    },
+    {
+      "check": "own-spread note shows the build's holdout coverage",
+      "passed": true,
+      "detail": "Festival weeks now use the 26 festival-week errors (\u22120.8% to +32.7% for 80%). Tested on th"
+    },
+    {
+      "check": "all 17 forecast dates render in the scrubber",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "holdout shows 11 of 13 weeks inside the 80% range",
+      "passed": true,
+      "detail": "11"
+    },
+    {
+      "check": "all 96 store x category cells draw their demand chart",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "clicking a heat-map cell selects it",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "no sideways scroll at 390 px",
+      "passed": true,
+      "detail": "scrollWidth 390"
+    },
+    {
+      "check": "no JavaScript or console errors",
+      "passed": true,
+      "detail": ""
+    }
+  ]
+}
