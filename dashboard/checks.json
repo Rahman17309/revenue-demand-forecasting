@@ -1,0 +1,85 @@
+{
+  "passed": 14,
+  "total": 14,
+  "checks": [
+    {
+      "check": "selection names match the models this page shows",
+      "passed": true,
+      "detail": "ETS / Prophet"
+    },
+    {
+      "check": "backtest ETS and bar WAPE match selection.json",
+      "passed": true,
+      "detail": "4.8166% vs 5.7494%"
+    },
+    {
+      "check": "ETS beats the bar in 15 of 16 origins, as published",
+      "passed": true,
+      "detail": "15 of 16"
+    },
+    {
+      "check": "per-origin WAPE ties to revenue_model_scores.csv",
+      "passed": true,
+      "detail": "max gap 9.4e-17"
+    },
+    {
+      "check": "208 backtest weeks, 26 of them festival weeks",
+      "passed": true,
+      "detail": "208 / 26"
+    },
+    {
+      "check": "calibrated 80% range is forecast -7.6% to +6.5% (notebook 04)",
+      "passed": true,
+      "detail": "-7.58% to +6.46%"
+    },
+    {
+      "check": "holdout: ETS 4.9%, bar 7.3%, calibrated 80% range held in 11 of 13 weeks",
+      "passed": true,
+      "detail": "4.86% / 7.33% / 11 of 13"
+    },
+    {
+      "check": "live window: 13 weeks from 30 Nov 2026, no actuals, 84 planned store-days a week",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "weekly history ties to the company mart",
+      "passed": true,
+      "detail": "Rs 2,250,519,829"
+    },
+    {
+      "check": "store shares sum to 1 and tie to the last 13 weeks of revenue",
+      "passed": true,
+      "detail": "Rs 197,905,632 vs Rs 197,905,632"
+    },
+    {
+      "check": "store demand: 12 stores x 8 categories x 28 days",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "per-pair demand WAPE recombines to the published Prophet and bar WAPE",
+      "passed": true,
+      "detail": "11.4404% vs 14.4352%"
+    },
+    {
+      "check": "demand history: 56 days for every pair",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "check": "payload: every number finite, no gaps in history",
+      "passed": true,
+      "detail": ""
+    }
+  ],
+  "headline": {
+    "plan_13w": 193995864.98,
+    "plan_lo80": 183790774.11,
+    "plan_hi80": 200343447.67,
+    "bar_13w": 202243860.17,
+    "units_28d": 494787.26,
+    "units_bar_28d": 525882.95,
+    "holdout_cover_split": 9.0
+  }
+}

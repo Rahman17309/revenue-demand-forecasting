@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tamarind Lane planning cockpit: the next 13 weeks of revenue and 28 days of store demand</title>
+<meta name="description" content="Revenue plan for Tamarind Lane's 12 grocery stores from 30 Nov 2026: ETS forecast with ranges sized from 208 backtest weeks, scenario sliders, a backtest scrubber and the 28-day store demand forecast.">
+<style>
+/*__FONTS__*/
+:root{
+  --bg:#08111f;--deck:#0c182b;--panel:#10203a;--rule:#1c304f;--rule2:#284368;
+  --ink:#eaf0f9;--soft:#b9c7dc;--muted:#7f95b6;
+  --amber:#f4b54a;--amber2:#f9d58f;--slate:#7c8db0;--coral:#ff7b67;--cyan:#56b3ff;
+  --display:'Space Grotesk',system-ui,sans-serif;--text:'Inter Tight',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--text);-webkit-text-size-adjust:100%}
+body{margin:0;overflow-x:hidden}
+a{color:var(--amber2)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 28px}
+header.top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;padding:18px 0 14px;border-bottom:1px solid var(--rule)}
+.brand{font:600 17px/1.2 var(--display);letter-spacing:.01em}
+.brand b{color:var(--amber)}
+.stamp{color:var(--muted);font-size:13px}
+.stamp span{color:var(--soft)}
+h1{font:500 clamp(28px,4.1vw,52px)/1.06 var(--display);letter-spacing:-.02em;margin:34px 0 12px;max-width:22ch}
+h1 em{font-style:normal;color:var(--amber)}
+.lede{color:var(--soft);font-size:17px;max-width:72ch;margin:0 0 26px}
+.lede strong{color:var(--ink);font-weight:600}
+h2{font:500 clamp(22px,2.6vw,32px)/1.12 var(--display);letter-spacing:-.015em;margin:0 0 8px;max-width:34ch}
+.sec{padding:46px 0 10px;border-top:1px solid var(--rule);margin-top:40px}
+.sec>p.note{color:var(--soft);max-width:78ch;margin:0 0 20px}
+
+/* hero: chart + scenario rail */
+.cockpit{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:0;background:var(--deck);border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.chartbox{padding:14px 10px 4px 6px;min-width:0;display:flex;flex-direction:column}
+#fan{height:430px;flex:1 1 auto;min-height:430px;width:100%}
+.rail{border-left:1px solid var(--rule);padding:20px 22px 22px;background:linear-gradient(180deg,#0f1f38,#0c182b)}
+.rail h3{font:500 18px/1.2 var(--display);margin:0 0 4px}
+.rail .hint{color:var(--muted);font-size:13px;margin:0 0 18px}
+.ctl{margin:0 0 20px}
+.ctl label,.ctl .lab{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);margin-bottom:7px}
+.ctl output{font:500 14px var(--display);color:var(--amber2);white-space:nowrap}
+.ctl small{display:block;color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.4}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:28px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:var(--rule2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:var(--rule2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--amber);margin-top:-7px;border:3px solid var(--deck);box-shadow:0 0 0 1px var(--amber)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--amber);border:3px solid var(--deck)}
+input[type=range]:focus-visible{outline:2px solid var(--amber2);outline-offset:2px;border-radius:6px}
+select{font:500 14px var(--text);color:var(--ink);background:var(--panel);border:1px solid var(--rule2);border-radius:8px;padding:6px 8px}
+.seg{display:inline-flex;border:1px solid var(--rule2);border-radius:9px;overflow:hidden}
+.seg button{font:500 13.5px var(--text);color:var(--soft);background:transparent;border:0;padding:7px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule2)}
+.seg button[aria-pressed=true]{background:var(--amber);color:#1b1404}
+.seg button:focus-visible{outline:2px solid var(--amber2);outline-offset:-2px}
+.row2{display:flex;gap:10px;align-items:center}
+.row2 select{flex:0 0 auto}
+.row2 input{flex:1}
+.reset{font:500 13px var(--text);color:var(--muted);background:none;border:1px solid var(--rule2);border-radius:8px;padding:6px 10px;cursor:pointer}
+.reset:hover{color:var(--ink)}
+
+/* week strip */
+.strip{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));border-top:1px solid var(--rule)}
+.wk{padding:9px 6px 10px;border-right:1px solid var(--rule);font-size:12.5px;min-width:0}
+.wk:last-child{border-right:0}
+.wk .d{color:var(--muted)}
+.wk .v{font:500 15px var(--display);color:var(--ink);margin:2px 0 1px}
+.wk .r{color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk .f{color:var(--amber2);font-size:11.5px;min-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk .p{height:4px;border-radius:3px;background:var(--rule2);margin-top:6px;position:relative;overflow:hidden}
+.wk .p i{position:absolute;left:0;top:0;bottom:0;background:var(--coral);border-radius:3px}
+.wk.risk{background:rgba(255,123,103,.08)}
+.wk.risk .pp{color:var(--coral)}
+.wk .pp{font-size:11.5px;color:var(--muted);margin-top:3px}
+
+.readout{display:flex;flex-wrap:wrap;gap:8px 28px;margin:16px 0 0;color:var(--soft);font-size:14.5px}
+.readout b{font:500 16px var(--display);color:var(--ink)}
+
+/* scrubber */
+.scrub{background:var(--deck);border:1px solid var(--rule);border-radius:14px;padding:18px 18px 14px}
+.scrubhead{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;margin-bottom:6px}
+.scrubhead .when{font:500 22px var(--display);min-width:9ch}
+.play{font:600 13.5px var(--text);color:#1b1404;background:var(--amber);border:0;border-radius:999px;padding:7px 15px;cursor:pointer}
+.play:focus-visible{outline:2px solid var(--amber2);outline-offset:2px}
+.scrubrange{flex:1;min-width:220px}
+.verdict{color:var(--soft);font-size:15.5px;margin:4px 0 8px;max-width:90ch;min-height:3em}
+.verdict b{color:var(--ink);font-weight:600}
+#bt{height:330px;width:100%}
+#gaps{height:150px;width:100%}
+.caveat{color:var(--muted);font-size:13px;margin:6px 0 0}
+
+/* demand */
+.dgrid{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:22px;align-items:start}
+.heat{background:var(--deck);border:1px solid var(--rule);border-radius:14px;padding:14px}
+.heat table{border-collapse:separate;border-spacing:3px;width:100%;table-layout:fixed}
+.heat th{font:500 11.5px var(--text);color:var(--muted);text-align:center;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.heat th.s{text-align:left;width:38px}
+.heat td{padding:0}
+.heat button{display:block;width:100%;height:32px;border:0;border-radius:5px;font:500 12px var(--display);color:var(--ink);cursor:pointer;padding:0}
+.heat button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+.heat button:focus-visible{outline:2px solid var(--amber2);outline-offset:1px}
+.scale{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-top:10px}
+.scale i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#2f7fd0,#16294a 50%,#d49a34)}
+.dpanel{background:var(--deck);border:1px solid var(--rule);border-radius:14px;padding:16px 16px 8px;min-width:0}
+.dpanel h3{font:500 20px/1.2 var(--display);margin:0 0 4px}
+.dpanel p{color:var(--soft);margin:0 0 6px;font-size:14.5px}
+#dem{height:300px;width:100%}
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:12px;overflow:hidden;margin-top:18px}
+.cats div{background:var(--deck);padding:10px 12px;font-size:13px;color:var(--muted)}
+.cats b{display:block;font:500 18px var(--display);color:var(--ink)}
+.cats b.dn{color:#8cc8ff}.cats b.up{color:var(--amber2)}
+
+footer{border-top:1px solid var(--rule);margin-top:50px;padding:26px 0 40px;color:var(--muted);font-size:13.5px}
+footer p{max-width:100ch;margin:0 0 10px}
+footer code{font-size:12.5px;color:var(--soft)}
+
+@media (max-width:1060px){
+  .cockpit{grid-template-columns:1fr}
+  .rail{border-left:0;border-top:1px solid var(--rule)}
+  .strip{grid-template-columns:repeat(7,minmax(0,1fr))}
+  .wk:nth-child(7){border-right:0}
+  .wk:nth-child(n+8){border-top:1px solid var(--rule)}
+  .dgrid{grid-template-columns:1fr}
+}
+@media (max-width:620px){
+  .wrap{padding:0 14px}
+  h1{margin-top:24px}
+  .lede{font-size:15.5px}
+  #fan{height:330px;min-height:330px}
+  .strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .wk{border-right:1px solid var(--rule)!important;border-top:1px solid var(--rule)}
+  .wk:nth-child(4n){border-right:0!important}
+  .wk:nth-child(-n+4){border-top:0}
+  #bt{height:280px}
+  .cats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .heat{padding:8px}
+  .heat table{border-spacing:2px}
+  .heat button{height:28px;font-size:10.5px}
+  .heat th{font-size:10px}
+  .heat th.s{width:30px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="brand">Tamarind Lane <b>·</b> planning cockpit</div>
+  <div class="stamp">Forecast made <span id="stamp-origin"></span> · revenue: <span>ETS</span> · store demand: <span>Prophet</span> · 12 stores</div>
+</header>
+
+<h1 id="headline"></h1>
+<p class="lede" id="lede"></p>
+
+<div class="cockpit">
+  <div class="chartbox">
+    <div id="fan" role="img" aria-label="Weekly net sales for the last 52 weeks and the 13-week forecast with its ranges"></div>
+  </div>
+  <aside class="rail" aria-label="Scenario">
+    <h3>Try a scenario</h3>
+    <p class="hint">The forecast itself does not change. These are planner overrides on top of it, and the ranges move with them.</p>
+    <div class="ctl">
+      <label for="lfl">Like-for-like trade vs the model <output id="lfl-o"></output></label>
+      <input id="lfl" type="range" min="-6" max="6" step="0.5" value="0">
+      <small id="lfl-s"></small>
+    </div>
+    <div class="ctl">
+      <div class="lab"><span>Close a store for refit</span><output id="close-o"></output></div>
+      <div class="row2">
+        <select id="store" aria-label="Store to close"></select>
+        <input id="weeks" type="range" min="0" max="13" step="1" value="0" aria-label="Weeks closed, from the first week">
+      </div>
+      <small id="close-s"></small>
+    </div>
+    <div class="ctl">
+      <div class="lab"><span>Range shown</span></div>
+      <div class="seg" id="level" role="group" aria-label="Range level">
+        <button type="button" data-v="50">50%</button><button type="button" data-v="80" aria-pressed="true">80%</button><button type="button" data-v="95">95%</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="lab"><span>Festival weeks</span></div>
+      <div class="seg" id="split" role="group" aria-label="How festival weeks are sized">
+        <button type="button" data-v="0" aria-pressed="true">Same spread</button><button type="button" data-v="1">Own spread</button>
+      </div>
+      <small id="split-s"></small>
+    </div>
+    <div class="ctl">
+      <label for="floor">Weekly cash floor <output id="floor-o"></output></label>
+      <input id="floor" type="range" min="125" max="160" step="1" value="135">
+      <small id="floor-s"></small>
+    </div>
+    <button class="reset" type="button" id="reset">Back to the model</button>
+  </aside>
+  <div class="strip" id="strip" style="grid-column:1/-1"></div>
+</div>
+<div class="readout" id="readout"></div>
+
+<section class="sec" id="trust">
+  <h2 id="bt-h"></h2>
+  <p class="note">Each position is a Monday on which the 13-week forecast could have been made, using only what was known that day. Slide through them, or press play. The last one is the holdout, scored once after the model was chosen.</p>
+  <div class="scrub">
+    <div class="scrubhead">
+      <button class="play" id="play" type="button">Play</button>
+      <div class="when" id="when"></div>
+      <input class="scrubrange" id="scrub" type="range" min="0" max="16" step="1" value="16" aria-label="Forecast date">
+    </div>
+    <p class="verdict" id="verdict" aria-live="polite"></p>
+    <div id="bt" role="img" aria-label="Actual weekly sales against the ETS forecast and last year's copy for the chosen forecast date"></div>
+    <div id="gaps" role="img" aria-label="Points of WAPE by which ETS beat last year's copy, for every forecast date"></div>
+    <p class="caveat" id="bt-cav"></p>
+  </div>
+</section>
+
+<section class="sec" id="demand">
+  <h2 id="d-h"></h2>
+  <p class="note" id="d-note"></p>
+  <div class="dgrid">
+    <div class="heat">
+      <table id="heat" aria-label="Change in units, next 28 days against the last 28, by store and category"></table>
+      <div class="scale"><span>fewer units</span><i></i><span>more</span></div>
+    </div>
+    <div class="dpanel">
+      <h3 id="d-title"></h3>
+      <p id="d-sub"></p>
+      <div id="dem" role="img" aria-label="Daily demand for the chosen store and category: last 56 days and the 28-day forecast"></div>
+    </div>
+  </div>
+  <div class="cats" id="cats"></div>
+</section>
+
+<footer>
+  <p><b style="color:var(--soft)">How the numbers are made.</b> Tamarind Lane is a fictional chain; the data comes from a seeded generator. Revenue is forecast by ETS per store-day and multiplied by planned store-days; the bar is the same week last year. Weekly ranges are the forecast times the spread of 208 backtest errors (notebook 04), the 13-week total range comes from the 16 backtest quarters. Store demand is Prophet with festivals, payday and agreed offers; its ranges are not yet tested, so only the point forecast is shown.</p>
+  <p id="foot-checks"></p>
+  <p>Code, SQL and notebooks: <a href="https://github.com/Rahman17309/revenue-demand-forecasting">github.com/Rahman17309/revenue-demand-forecasting</a> · built by M A Rahman</p>
+</footer>
+</div>
+
+<script>/*__ECHARTS__*/</script>
+<script>
+const D = /*__DATA__*/null;
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const C = {ink:'#eaf0f9',soft:'#b9c7dc',muted:'#7f95b6',rule:'#1c304f',rule2:'#284368',amber:'#f4b54a',amber2:'#f9d58f',slate:'#7c8db0',coral:'#ff7b67',cyan:'#56b3ff',deck:'#0c182b'};
+const FONT = "'Inter Tight', system-ui, sans-serif", DISP = "'Space Grotesk', system-ui, sans-serif";
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dt = s => { const [y,m,d] = s.split('-').map(Number); return new Date(Date.UTC(y,m-1,d)); };
+const iso = d => d.toISOString().slice(0,10);
+const addDays = (s,n) => { const d = dt(s); d.setUTCDate(d.getUTCDate()+n); return iso(d); };
+const fmtD = (s,yr) => { const d = dt(s); return d.getUTCDate()+' '+MON[d.getUTCMonth()]+(yr?' '+d.getUTCFullYear():''); };
+const cr = (v,n=2) => 'Rs '+(v/1e7).toFixed(n)+' cr';
+const lakh = v => 'Rs '+(v/1e5).toFixed(1)+' L';
+const pct = (v,n=1) => (v*100).toFixed(n)+'%';
+const spct = (v,n=1) => (v>=0?'+':'−')+Math.abs(v*100).toFixed(n)+'%';
+const num = v => Math.round(v).toLocaleString('en-IN');
+const KEYS = {50:['q25','q75'],80:['q10','q90'],95:['q025','q975']};
+const WORDS = {50:'Half the time',80:'Eight quarters in ten',95:'Nineteen in twenty'};
+const charts = {};
+const narrow = () => window.innerWidth < 620;
+// label the last point of a line directly (instead of a legend)
+const tag = (data, text, color, font, size, dy) => { const a = data.slice(); let i = a.length-1; while (i>=0 && a[i]==null) i--;
+  if (i>=0) a[i] = {value:a[i], symbol:'circle', symbolSize:5, itemStyle:{color}, label:{show:true, position:'right', formatter:text, color, fontFamily:font||FONT, fontSize:size||12, distance:6, offset:[0, dy||0]}}; return a; };
+const mk = id => { const c = echarts.init($(id), null, {renderer:'svg'}); charts[id] = c; return c; };
+const axisCommon = {axisLine:{lineStyle:{color:C.rule2}},axisTick:{show:false},axisLabel:{color:C.muted,fontFamily:FONT,fontSize:11.5},splitLine:{lineStyle:{color:C.rule}}};
+const tipCommon = {backgroundColor:'#0f1d33',borderColor:C.rule2,textStyle:{color:C.ink,fontFamily:FONT,fontSize:12.5},extraCssText:'border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.4)'};
+
+// ---------------------------------------------------------------- state
+const FLOOR0 = 135;
+const S = {lfl:0, store:'', weeks:0, level:80, split:0, floor:FLOOR0};
+const hist = D.weeks.filter(w => w.w < D.origin);
+const last52 = hist.slice(-52);
+const storeShare = Object.fromEntries(D.stores.map(s => [s.id, s.share]));
+const lastWeek = addDays(D.live[D.live.length-1].w, 6);
+
+function lowerCount(arr, x){ let lo=0, hi=arr.length; while(lo<hi){ const m=(lo+hi)>>1; if(arr[m] < x) lo=m+1; else hi=m; } return lo; }
+function compute(){
+  const sh = S.store ? storeShare[S.store] : 0;
+  const k = KEYS[S.level];
+  const weeks = D.live.map((w,i) => {
+    const adj = (1 + S.lfl/100) * (1 - (i < S.weeks ? sh : 0));
+    const f = w.f * adj;
+    const grp = S.split && w.fw ? 'fest' : (S.split ? 'other' : 'all');
+    const q = D.cal[grp], errs = D.errs[grp];
+    const pBelow = lowerCount(errs, Math.log(S.floor*1e5 / f)) / errs.length;
+    return {w:w.w, f, bar:w.bar, fest:w.fest, fw:w.fw, lo:f*Math.exp(q[k[0]]), hi:f*Math.exp(q[k[1]]),
+            b95:[f*Math.exp(q.q025), f*Math.exp(q.q975)], b80:[f*Math.exp(q.q10), f*Math.exp(q.q90)], b50:[f*Math.exp(q.q25), f*Math.exp(q.q75)], pBelow, grp};
+  });
+  const plan = weeks.reduce((a,w) => a+w.f, 0);
+  const t = D.cal.total;
+  return {weeks, plan, lo:plan*Math.exp(t[k[0]]), hi:plan*Math.exp(t[k[1]]), bar:D.live.reduce((a,w)=>a+w.bar,0),
+          model:D.live.reduce((a,w)=>a+w.f,0), atRisk:weeks.filter(w => w.pBelow > 0.1).length};
+}
+
+// ---------------------------------------------------------------- hero
+const fan = mk('fan');
+function drawHero(){
+  const R = compute();
+  const xs = [...last52.map(w=>w.w), ...R.weeks.map(w=>w.w)];
+  const nH = last52.length, pad = Array(nH).fill(null), padF = Array(nH-1).fill(null);
+  const band = (key, lohi) => [...pad, ...R.weeks.map(w => lohi===0 ? w[key][0] : w[key][1]-w[key][0])];
+  const lvl = S.level;
+  const op = l => l===lvl ? 0.34 : 0.13;
+  const series = [];
+  [['b95',95],['b80',80],['b50',50]].forEach(([key,l]) => {
+    series.push({type:'line', stack:key, data:band(key,0), symbol:'none', lineStyle:{opacity:0}, silent:true, z:1});
+    series.push({type:'line', stack:key, data:band(key,1), symbol:'none', lineStyle:{opacity:0}, areaStyle:{color:C.amber, opacity:op(l)}, silent:true, z:1, name:'r'+l});
+  });
+  const actual = [...last52.map(w=>w.s), ...Array(13).fill(null)];
+  const fc = [...padF, last52[nH-1].s, ...R.weeks.map(w=>w.f)];
+  const festMarks = R.weeks.filter(w=>w.fest).map(w => ({xAxis:w.w, label:{formatter:w.fest}}));
+  const histFest = last52.filter(w=>w.fest && (w.fest.includes('Diwali')||w.fest==='Dussehra'||w.fest.includes('Ugadi'))).filter((w,i,a)=>a.findIndex(x=>x.fest===w.fest)===i)
+                         .map(w => ({xAxis:w.w, label:{formatter:w.fest}}));
+  series.push({type:'line', name:'Actual', data:actual, symbol:'none', lineStyle:{color:C.ink, width:1.6}, z:4,
+               markLine:{silent:true, symbol:'none', lineStyle:{color:C.rule2, type:'dotted'}, label:{color:C.muted, fontFamily:FONT, fontSize:11, position:'insideEndTop'}, data:narrow()?[]:histFest}});
+  series.push({type:'line', name:'Forecast', data:tag(fc, 'ETS', C.amber, DISP, 12, -8), symbol:'none', lineStyle:{color:C.amber, width:2.2}, itemStyle:{color:C.amber}, z:5,
+               markLine:{silent:true, symbol:'none', lineStyle:{color:C.amber2, type:'dashed', opacity:.45}, label:{color:C.amber2, fontFamily:FONT, fontSize:11, position:'insideEndTop'}, data:festMarks},
+               markArea:{silent:true, itemStyle:{color:'rgba(244,181,74,0.035)'}, data:[[{xAxis:R.weeks[0].w},{xAxis:R.weeks[12].w}]]}});
+  series.push({type:'line', name:'floor', data:tag(xs.map((x,i)=> i>=nH ? S.floor*1e5 : null), 'floor', C.coral, FONT, 11, 8), symbol:'none', lineStyle:{color:C.coral, width:1, type:[4,4]}, z:3});
+  fan.setOption({
+    animationDuration:300, animationDurationUpdate:250, textStyle:{fontFamily:FONT},
+    grid:{left:54, right:52, top:26, bottom:30},
+    tooltip:{...tipCommon, trigger:'axis', axisPointer:{type:'line', lineStyle:{color:C.rule2}}, formatter: ps => {
+      const i = ps[0].dataIndex, w = xs[i];
+      if (i < nH) { const h = last52[i]; return `<b>Week of ${fmtD(w,1)}</b><br>Actual ${lakh(h.s)}${h.fest?'<br>'+h.fest:''}`; }
+      const r = R.weeks[i-nH];
+      return `<b>Week of ${fmtD(w,1)}</b>${r.fest?' · '+r.fest:''}<br>Forecast ${lakh(r.f)}<br>${S.level}% range ${lakh(r.lo)} to ${lakh(r.hi)}<br>Chance below the floor: ${pct(r.pBelow,0)}<br><span style="color:${C.muted}">Same week last year: ${lakh(r.bar)}</span>`;
+    }},
+    xAxis:{type:'category', data:xs, boundaryGap:false, ...axisCommon, splitLine:{show:false},
+           axisLabel:{...axisCommon.axisLabel, interval: i => { const d = dt(xs[i]); return d.getUTCDate() <= 7 && d.getUTCMonth()%2===0; }, formatter: v => { const d = dt(v); return MON[d.getUTCMonth()]+(d.getUTCMonth()===0?" '"+String(d.getUTCFullYear()).slice(2):''); }}},
+    yAxis:{type:'value', scale:true, ...axisCommon, axisLine:{show:false}, axisLabel:{...axisCommon.axisLabel, formatter: v => (v/1e5).toFixed(0)+' L'}},
+    series
+  }, true);
+  $('fan').dataset.rendered = [S.lfl,S.store,S.weeks,S.level,S.split,S.floor].join('|');
+  return R;
+}
+
+function drawStrip(R){
+  $('strip').innerHTML = R.weeks.map(w => `<div class="wk${w.pBelow>0.1?' risk':''}"><div class="d">${fmtD(w.w)}</div><div class="v">${(w.f/1e5).toFixed(1)} L</div>`+
+    `<div class="r">${(w.lo/1e5).toFixed(0)}–${(w.hi/1e5).toFixed(0)} L</div><div class="f">${w.fest||''}</div>`+
+    `<div class="p" title="Chance below the floor"><i style="width:${Math.min(100,w.pBelow*100).toFixed(1)}%"></i></div><div class="pp">${pct(w.pBelow,0)} below floor</div></div>`).join('');
+}
+
+function words(R){
+  const changed = S.lfl!==0 || (S.store && S.weeks>0);
+  $('headline').innerHTML = `Plan for <em>${cr(R.plan)}</em> in the 13 weeks to ${fmtD(lastWeek,1)}${changed?' in this scenario':''}.`;
+  const vsBar = R.bar - R.model;
+  $('lede').innerHTML = `${WORDS[S.level]}, a quarter forecast this way landed between <strong>${cr(R.lo)}</strong> and <strong>${cr(R.hi)}</strong>. `+
+    `The model plans ${cr(Math.abs(vsBar))} ${vsBar>0?'less':'more'} than copying the same weeks of last year, a rule it beat in ${D.scores.wins} of ${D.scores.origins} backtest quarters `+
+    `(${pct(D.scores.btWape)} weekly error against ${pct(D.scores.btBarWape)}) and again on the holdout (${pct(D.scores.hoWape)} against ${pct(D.scores.hoBarWape)}).`;
+  $('readout').innerHTML = `<span>13-week plan <b>${cr(R.plan)}</b></span><span>${S.level}% range <b>${cr(R.lo)} to ${cr(R.hi)}</b></span>`+
+    `<span>Weeks with more than a 1-in-10 chance of falling below ${lakh(S.floor*1e5)} <b>${R.atRisk} of 13</b></span>`+
+    (changed ? `<span>Change from the model <b>${spct(R.plan/R.model-1)}</b></span>` : '');
+}
+
+function controls(){
+  const R = drawHero(); drawStrip(R); words(R);
+  $('lfl-o').textContent = (S.lfl>0?'+':S.lfl<0?'−':'')+Math.abs(S.lfl).toFixed(1)+'%';
+  $('lfl-s').textContent = S.lfl===0 ? 'ETS already carries a damped trend: like-for-like growth slowed from +12.7% to +8.0% before the holdout.' :
+    `Every week ${S.lfl>0?'higher':'lower'} by ${Math.abs(S.lfl)}% than the model, as if like-for-like growth ${S.lfl>0?'picked up':'slowed'} by that much.`;
+  const sh = S.store ? storeShare[S.store] : 0;
+  $('close-o').textContent = S.store && S.weeks ? `${S.weeks} wk` : 'none';
+  $('close-s').textContent = S.store ? `${S.store} took ${pct(sh)} of sales in the last 13 weeks. Closed for ${S.weeks} week${S.weeks===1?'':'s'} from 30 Nov: ${S.weeks? '−'+cr(D.live.slice(0,S.weeks).reduce((a,w)=>a+w.f,0)*(1+S.lfl/100)*sh): 'no change'}.` : 'Pick a store, then the number of weeks it stays shut.';
+  $('split-s').innerHTML = S.split ? `Festival weeks now use the ${D.errs.fest.length} festival-week errors (${spct(Math.exp(D.cal.fest.q10)-1)} to ${spct(Math.exp(D.cal.fest.q90)-1)} for 80%). Tested on the holdout, this held in <b>${D.scores.hoCoverSplit} of 13</b> weeks against ${D.scores.hoCover} for the same spread, so the plan keeps the same spread.` :
+    `Every week uses the spread of all 208 backtest errors. On the holdout the 80% range held in ${D.scores.hoCover} of 13 weeks.`;
+  $('floor-o').textContent = lakh(S.floor*1e5);
+  $('floor-s').textContent = `Chance per week is the share of backtest errors that would put that week under the floor.`;
+  document.querySelectorAll('#level button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v===S.level)));
+  document.querySelectorAll('#split button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v===S.split)));
+  $('lfl').value = S.lfl; $('weeks').value = S.weeks; $('store').value = S.store; $('floor').value = S.floor;
+  return R;
+}
+$('store').innerHTML = '<option value="">none</option>' + D.stores.map(s => `<option value="${s.id}">${s.id}</option>`).join('');
+$('lfl').addEventListener('input', e => { S.lfl = +e.target.value; controls(); });
+$('weeks').addEventListener('input', e => { S.weeks = +e.target.value; if (S.weeks && !S.store) S.store = D.stores.slice().sort((a,b)=>b.share-a.share)[0].id; controls(); });
+$('store').addEventListener('change', e => { S.store = e.target.value; if (S.store && !S.weeks) S.weeks = 4; if (!S.store) S.weeks = 0; controls(); });
+$('floor').addEventListener('input', e => { S.floor = +e.target.value; controls(); });
+$('level').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.level = +b.dataset.v; controls(); } });
+$('split').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.split = +b.dataset.v; controls(); } });
+$('reset').addEventListener('click', () => { Object.assign(S, {lfl:0, store:'', weeks:0, level:80, split:0, floor:FLOOR0}); controls(); });
+$('stamp-origin').textContent = fmtD(D.origin, 1);
+
+// ---------------------------------------------------------------- backtest scrubber
+const bt = mk('bt'), gaps = mk('gaps');
+const O = D.origins, q80 = D.cal.all;
+let cur = O.length-1, timer = null;
+function scrub(i){
+  cur = i; const o = O[i];
+  const ctxStart = addDays(o.origin, -7*8);
+  const ctx = D.weeks.filter(w => w.w >= ctxStart && w.w < o.origin);
+  const xs = [...ctx.map(w=>w.w), ...o.rows.map(r=>r.w)], n = ctx.length;
+  const pad = Array(n).fill(null);
+  const lo = o.rows.map(r=>r.f*Math.exp(q80.q10)), hi = o.rows.map(r=>r.f*Math.exp(q80.q90));
+  const inside = o.rows.filter((r,j)=> r.a>=lo[j] && r.a<=hi[j]).length;
+  const miss = o.rows.map((r,j)=> (r.a<lo[j]||r.a>hi[j]) ? {coord:[r.w, r.a], value:r.fest||''} : null).filter(Boolean);
+  const ends = [['a', o.rows[12].a], ['f', o.rows[12].f], ['b', o.rows[12].bar]].sort((x,y)=>y[1]-x[1]);
+  const dy = Object.fromEntries(ends.map((e,k)=>[e[0], (k-1)*13]));
+  bt.setOption({
+    animationDurationUpdate:350, textStyle:{fontFamily:FONT},
+    grid:{left:54, right:narrow()?60:86, top:16, bottom:28},
+    tooltip:{...tipCommon, trigger:'axis', formatter: ps => { const j = ps[0].dataIndex; const w = xs[j];
+      if (j < n) return `<b>${fmtD(w,1)}</b><br>Actual ${lakh(ctx[j].s)} (known on the forecast date)`;
+      const r = o.rows[j-n]; return `<b>Week of ${fmtD(w,1)}</b>${r.fest?' · '+r.fest:''}<br>Actual ${lakh(r.a)}<br>ETS ${lakh(r.f)} (${spct(r.f/r.a-1)})<br>Last year's copy ${lakh(r.bar)} (${spct(r.bar/r.a-1)})`; }},
+    xAxis:{type:'category', data:xs, boundaryGap:false, ...axisCommon, splitLine:{show:false}, axisLabel:{...axisCommon.axisLabel, interval:narrow()?6:3, formatter: v => fmtD(v)}},
+    yAxis:{type:'value', scale:true, ...axisCommon, axisLine:{show:false}, axisLabel:{...axisCommon.axisLabel, formatter: v => (v/1e5).toFixed(0)+' L'}},
+    series:[
+      {type:'line', stack:'b', data:[...pad, ...lo], symbol:'none', lineStyle:{opacity:0}, silent:true},
+      {type:'line', stack:'b', data:[...pad, ...hi.map((h,j)=>h-lo[j])], symbol:'none', lineStyle:{opacity:0}, areaStyle:{color:C.amber, opacity:.18}, silent:true},
+      {type:'line', name:'Actual', data:tag([...ctx.map(w=>w.s), ...o.rows.map(r=>r.a)], 'Actual', C.ink, DISP, 12, dy.a), symbol:'none', lineStyle:{color:C.ink, width:1.7}, z:5,
+       markPoint:{symbol:'circle', symbolSize:9, itemStyle:{color:C.coral, borderColor:C.deck, borderWidth:2}, label:{show:false}, data:miss},
+       markLine:{silent:true, symbol:'none', lineStyle:{color:C.rule2, type:'solid'}, label:{color:C.muted, fontFamily:FONT, fontSize:11, formatter:'forecast date', position:'insideEndTop'}, data:[{xAxis:o.origin}]}},
+      {type:'line', name:'ETS', data:tag([...Array(n-1).fill(null), ctx[n-1].s, ...o.rows.map(r=>r.f)], 'ETS', C.amber, DISP, 12, dy.f), symbol:'none', lineStyle:{color:C.amber, width:2.2}, z:4},
+      {type:'line', name:'Last year', data:tag([...pad, ...o.rows.map(r=>r.bar)], 'last year', C.slate, FONT, 11.5, dy.b), symbol:'none', lineStyle:{color:C.slate, width:1.5, type:[5,4]}, z:3}
+    ]
+  }, true);
+  const held = o.purpose==='holdout';
+  $('when').textContent = fmtD(o.origin, 1);
+  const worst = o.rows.reduce((m,r)=> Math.abs(r.f/r.a-1) > Math.abs(m.f/m.a-1) ? r : m, o.rows[0]);
+  $('verdict').innerHTML = `${held?'<b>Holdout.</b> ':''}Forecast on ${fmtD(o.origin,1)}, ETS was off by <b>${pct(o.wape)}</b> a week on average, last year's copy by <b>${pct(o.barWape)}</b>`+
+    ` (${o.win?'ETS better':'last year better'}). The actual stayed inside the 80% range in <b>${inside} of 13</b> weeks; the worst week was ${fmtD(worst.w)}${worst.fest?' ('+worst.fest+')':''}, ${spct(worst.f/worst.a-1)}.`;
+  $('scrub').value = i; $('scrub').setAttribute('aria-valuetext', fmtD(o.origin,1));
+  drawGaps();
+  $('bt').dataset.rendered = String(o.id); $('bt').dataset.inside = String(inside);
+}
+function drawGaps(){
+  gaps.setOption({
+    animation:false, textStyle:{fontFamily:FONT},
+    grid:{left:54, right:narrow()?60:86, top:28, bottom:24},
+    tooltip:{...tipCommon, trigger:'item', formatter: p => { const o = O[p.dataIndex]; return `<b>${fmtD(o.origin,1)}</b>${o.purpose==='holdout'?' · holdout':''}<br>ETS ${pct(o.wape)} · last year ${pct(o.barWape)}`; }},
+    xAxis:{type:'category', data:O.map(o=>o.origin), ...axisCommon, splitLine:{show:false}, axisLabel:{...axisCommon.axisLabel, interval:0, formatter:(v,i)=> (i%4===0||i===O.length-1) ? (O[i].purpose==='holdout'?'holdout':fmtD(v).split(' ')[1]+" '"+v.slice(2,4)) : ''}},
+    yAxis:{type:'value', ...axisCommon, axisLine:{show:false}, splitNumber:3, axisLabel:{...axisCommon.axisLabel, formatter: v => (v>0?'+':'')+v+' pt'}},
+    series:[{type:'bar', barWidth:'62%', cursor:'pointer',
+      data:O.map((o,i)=>({value:+((o.barWape-o.wape)*100).toFixed(2), itemStyle:{color: (o.barWape>o.wape ? C.amber : C.coral), opacity: i===cur?1:.42, borderRadius:[3,3,0,0]}})),
+      label:{show:true, position:'top', color:C.soft, fontSize:10.5, fontFamily:FONT, formatter: p => p.dataIndex===cur ? (p.value>0?'+':'')+p.value.toFixed(1) : ''},
+      markLine:{silent:true, symbol:'none', label:{show:false}, lineStyle:{color:C.rule2}, data:[{yAxis:0}]}}],
+    graphic:[{type:'text', left:54, top:0, style:{text:narrow()?'ETS ahead of last year, points (click a bar)':'Points of weekly error by which ETS beat last year (red: it lost). Click a bar.', fill:C.muted, font:'12px '+FONT}}]
+  }, true);
+}
+gaps.on('click', p => { stop(); scrub(p.dataIndex); });
+$('scrub').addEventListener('input', e => { stop(); scrub(+e.target.value); });
+function stop(){ if (timer) { clearInterval(timer); timer = null; $('play').textContent = 'Play'; } }
+$('play').addEventListener('click', () => {
+  if (timer) return stop();
+  if (cur === O.length-1) scrub(0);
+  $('play').textContent = 'Pause';
+  timer = setInterval(() => { if (cur >= O.length-1) return stop(); scrub(cur+1); }, 1100);
+});
+const wins = O.filter(o=>o.purpose==='backtest' && o.win).length;
+$('bt-h').textContent = `ETS beat last year's copy on ${wins} of ${D.scores.origins} past forecast dates, and on the holdout`;
+$('bt-cav').textContent = `Ranges here are the calibrated 80% range. For the 16 backtest dates it was sized from errors that include that date, so it flatters them a little; the holdout (${D.scores.hoCover} of 13 inside) is the fair test. Red dots are weeks outside the range.`;
+
+// ---------------------------------------------------------------- store demand
+const dem = mk('dem');
+const CATS = [...new Set(D.pairs.map(p=>p.c))], STORES = [...new Set(D.pairs.map(p=>p.s))];
+const SHORT = {'Bakery':'Bakery','Beverages':'Drinks','Dairy & Eggs':'Dairy','Fruits & Vegetables':'Fruit & veg','Home Care':'Home','Personal Care':'Personal','Snacks & Sweets':'Snacks','Staples':'Staples'};
+const P = Object.fromEntries(D.pairs.map(p => [p.s+'|'+p.c, p]));
+const maxAbs = Math.max(...D.pairs.map(p => Math.abs(p.n/p.l-1)));
+function heatColor(v){ const t = Math.max(-1, Math.min(1, v/Math.min(maxAbs,.3)));
+  const mix = (a,b,u) => a.map((x,i)=> Math.round(x+(b[i]-x)*u));
+  const mid=[22,41,74], lo=[47,127,208], hi=[212,154,52];
+  const c = t<0 ? mix(mid, lo, -t) : mix(mid, hi, t); return `rgb(${c.join(',')})`; }
+let pick = 'S04|Snacks & Sweets';
+function drawHeat(){
+  $('heat').innerHTML = `<thead><tr><th class="s"></th>${CATS.map(c=>`<th title="${c}">${SHORT[c]}</th>`).join('')}</tr></thead><tbody>`+
+    STORES.map(s => `<tr><th class="s">${s}</th>${CATS.map(c => { const p = P[s+'|'+c], v = p.n/p.l-1;
+      return `<td><button type="button" data-k="${s}|${c}" style="background:${heatColor(v)}" aria-pressed="${pick===s+'|'+c}" aria-label="${s} ${c}: ${spct(v,0)} units">${Math.round(v*100)===0?'0':(v>0?'+':'−')+Math.abs(Math.round(v*100))}</button></td>`; }).join('')}</tr>`).join('')+'</tbody>';
+}
+$('heat').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { pick = b.dataset.k; drawHeat(); drawDemand(); } });
+function drawDemand(){
+  const [s,c] = pick.split('|'), p = P[pick], L = D.dlive[pick], H = D.dhist[pick];
+  const hx = H.map((_,i)=> addDays(D.dhistStart, i)), fx = L.f.map((_,i)=> addDays(D.origin, i));
+  const xs = [...hx, ...fx], n = hx.length, pad = Array(n).fill(null);
+  dem.setOption({
+    animationDurationUpdate:300, textStyle:{fontFamily:FONT},
+    grid:{left:44, right:74, top:14, bottom:28},
+    tooltip:{...tipCommon, trigger:'axis', formatter: ps => { const j = ps[0].dataIndex, d = xs[j];
+      return j<n ? `<b>${fmtD(d,1)}</b><br>Demand ${num(H[j])} units` : `<b>${fmtD(d,1)}</b><br>Prophet ${num(L.f[j-n])}<br><span style="color:${C.muted}">Last 4 same weekdays ${num(L.b[j-n])}</span>`; }},
+    xAxis:{type:'category', data:xs, boundaryGap:false, ...axisCommon, splitLine:{show:false}, axisLabel:{...axisCommon.axisLabel, interval:narrow()?20:13, formatter: v => fmtD(v)}},
+    yAxis:{type:'value', ...axisCommon, axisLine:{show:false}, min:0},
+    series:[
+      {type:'line', name:'Demand', data:[...H, ...Array(fx.length).fill(null)], symbol:'none', lineStyle:{color:C.soft, width:1.2}, z:3,
+       markLine:{silent:true, symbol:'none', lineStyle:{color:C.rule2}, label:{color:C.muted, fontSize:11, formatter:'Diwali', position:'insideEndTop'}, data:hx.includes('2026-11-08')?[{xAxis:'2026-11-08'}]:[]}},
+      {type:'line', name:'Prophet', data:tag([...pad, ...L.f], 'Prophet', C.amber, DISP, 12), symbol:'none', lineStyle:{color:C.amber, width:2}, z:4, },
+      {type:'line', name:'Last 4 weekdays', data:tag([...pad, ...L.b], '4-weekday', C.slate, FONT, 11), symbol:'none', lineStyle:{color:C.slate, width:1.4, type:[5,4]}, z:3, }
+    ]}, true);
+  $('d-title').textContent = `${s} · ${c}: ${num(p.n)} units in the next 28 days`;
+  $('d-sub').innerHTML = `${spct(p.n/p.l-1)} on the last 28 days (${num(p.l)}). On the 18 backtest windows Prophet missed by ${pct(p.w)} a day here, the 4-weekday rule by ${pct(p.bw)}.`;
+  $('dem').dataset.rendered = pick;
+}
+const tot = D.pairs.reduce((a,p)=>({n:a.n+p.n, l:a.l+p.l}), {n:0,l:0});
+const byCat = CATS.map(c => { const ps = D.pairs.filter(p=>p.c===c); const n = ps.reduce((a,p)=>a+p.n,0), l = ps.reduce((a,p)=>a+p.l,0); return {c, n, l, v:n/l-1}; }).sort((a,b)=>a.v-b.v);
+$('d-h').textContent = `Order ${pct(Math.abs(tot.n/tot.l-1))} ${tot.n<tot.l?'fewer':'more'} units than the last four weeks, and cut ${byCat[0].c} by ${pct(Math.abs(byCat[0].v))}`;
+$('d-note').textContent = `The last four weeks, 2 to 29 Nov, include Diwali. The 4-weekday rule repeats them; Prophet knows the festival is over and that payday falls in the first week. Prophet missed by ${pct(D.scores.dWape)} a day on the backtest against ${pct(D.scores.dBarWape)} for the rule, better on all ${D.scores.dOrigins} dates. Pick a cell to see one store's category.`;
+$('cats').innerHTML = byCat.map(k => `<div><b class="${k.v<0?'dn':'up'}">${spct(k.v)}</b>${k.c} · ${num(k.n)} units</div>`).join('');
+drawHeat(); drawDemand();
+
+$('foot-checks').textContent = `Before this page was written, ${D.nChecks} tie-out checks passed: the scores match the model selection, the holdout gives ${pct(D.scores.hoWape)} and ${D.scores.hoCover} of 13 weeks in range, history ties to the company mart and store demand recombines to ${pct(D.scores.dWape)}.`;
+
+// ---------------------------------------------------------------- boot
+const R0 = controls(); scrub(O.length-1);
+window.addEventListener('resize', () => Object.values(charts).forEach(c => c.resize()));
+window.__cockpit = {set:o => { Object.assign(S, o); return controls(); }, state:() => compute(), scrub, pick:k => { pick = k; drawHeat(); drawDemand(); }, origins:O.length, pairs:Object.keys(P)};
+})();
+</script>
+</body>
+</html>
