@@ -9,5 +9,6 @@ python src/fit_models.py         # ETS and Prophet on every origin (about 10 min
 python src/score_models.py       # sql/07: scores, head-to-head, decision rule -> data/models/selection.json
 python src/dashboard.py           # sql/08: planning dashboard, written only if 14 tie-out checks pass
 python src/screenshot_dashboard.py # headless Chromium: numbers match the build, every control works, 390 px, screenshots
+python src/impact.py               # sql/09: rupee impact (replenishment at a matched fill rate, cash buffer, live exposure); 15 tie-outs
 python src/build_notebooks.py
 python src/run_notebooks.py
