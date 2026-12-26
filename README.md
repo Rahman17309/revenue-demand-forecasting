@@ -4,12 +4,13 @@ Tamarind Lane, a fictional 12-store grocery chain in Hyderabad, Bengaluru and Vi
 That fails when Diwali moves by three weeks, and when last year's "sales" were really the size of the delivery. This project builds two
 forecasts, tests them the way they would be used, and shows how far each can be trusted.
 
-> **Status: in progress, day 5 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design, exploratory analysis,
-> the SQL layer, the models (seasonal naive vs ETS vs Prophet, holdout scored once) and the planning dashboard. Next: rupee impact
-> of the forecast against "copy last year" and the recommendations.
+> **Status: in progress, day 6 of 7 (21 to 27 Dec 2026).** Done: data, cleaning, validation, forecast design, exploratory analysis,
+> the SQL layer, the models (seasonal naive vs ETS vs Prophet, holdout scored once), the planning dashboard and the rupee impact with
+> recommendations. Next: final write-up and a fresh-clone check.
 >
 > **[Open the planning dashboard](https://rahman17309.github.io/work/forecast-cockpit-dashboard.html)** (one self-contained file,
-> also in [`dashboard/`](dashboard/tamarind_planning_cockpit.html)).
+> also in [`dashboard/`](dashboard/tamarind_planning_cockpit.html)) · **[Recommendations report](reports/recommendations.md)** ·
+> **[Case study](https://rahman17309.github.io/work/revenue-demand-forecasting.html)**
 
 ## The business questions
 1. **Finance:** what will net sales be over the next 13 weeks, and what range should the cash plan survive?
@@ -191,6 +192,58 @@ festival has passed, and cuts Snacks & Sweets by 17.8% and Beverages by 13.0%.
 requests), labels on the lines rather than legends, and a week strip under the chart so every number is readable without hovering.
 It works at 390 px with no sideways scroll.
 
+## What the forecasts are worth in rupees (day 6)
+`sql/09_impact.sql` reads the published forecasts (nothing is refitted) and `src/impact.py` turns forecast errors into stock and cash,
+after **15 tie-out checks** against the day-4 scores, the day-5 dashboard and the company mart. What is measured (spare stock, fill
+rates, quarter errors) is kept apart from what is assumed (margin, write-off, carrying cost, cost of funds). Notebook
+[`06_impact.ipynb`](notebooks/06_impact.ipynb) walks through it, and the [recommendations report](reports/recommendations.md) turns it
+into five actions.
+
+**Store replenishment.** Each method orders its forecast times a buffer, one per category, sized on the 18 backtest windows to serve
+97% of demand. A better forecast then shows up as less spare stock for the same service.
+
+| At 97% fill | Spare stock, backtest | Holdout fill rate (buffers unchanged) | Holdout spare stock | Holdout cost, 84 days |
+|---|---:|---:|---:|---:|
+| **Prophet** | **10.1%** | **97.0%** | 9.9% | **Rs 32.6 lakh** |
+| Last 4 same weekdays | 16.4% | 95.4% | 14.6% | Rs 47.4 lakh |
+| Copy last year | 21.2% | 94.5% | 19.6% | Rs 61.2 lakh |
+
+![Fill rate against spare stock](images/06_tradeoff.png)
+
+| Lever (Rs lakh) | Low | Base | High |
+|---|---:|---:|---:|
+| Stores order from Prophet instead of the 4-weekday rule, a year | 14.9 | **35.9** | 66.2 |
+| Stores order from Prophet instead of copying last year, a year | 40.5 | **82.2** | 137.5 |
+| Cash buffer sized on ETS instead of copying last year, a year | -4.6 | **-1.9** | 4.8 |
+| Extra stock the 4-weekday rule would buy, 30 Nov to 27 Dec 2026, at cost | 70.5 | **75.2** | 79.9 |
+
+Low and high combine the measured interval (1,000 resamples of the 18 backtest origins, buffers re-sized in each) with the least and
+most favourable assumptions. At base assumptions the measured 95% interval for the first lever is Rs 26.4 to 44.5 lakh; the assumption
+box alone spans Rs 20.2 to 53.4 lakh, so the write-off share matters more than the measurement.
+
+![Where the saving is](images/06_spare_stock_cost.png)
+
+**99.5% of the saving is in perishables.** Dairy & Eggs (Rs 15.7 lakh), Fruits & Vegetables (Rs 12.6 lakh) and Bakery (Rs 7.5 lakh); the
+five storable categories add Rs 0.2 lakh between them, because spare rice is carried for a few days rather than thrown away. The saving
+grows with the service level: Rs 23.5 lakh at 95% fill, Rs 70.8 lakh at 99%.
+
+**The result that went the other way: the cash buffer.** ETS wins on weeks, but on 13-week totals it is close to a copy of last year
+(2.9% against 3.1% average miss over 16 quarters; on the holdout quarter the copy was closer, +1.1% against +3.8%). Its 1-in-10 buffer is
+Rs 1.02 cr against Rs 0.83 cr, and resampling the quarters puts the gap anywhere from -Rs 58 lakh to +Rs 40 lakh. The model does not earn
+a smaller cash buffer; what it gives Finance is the weekly timing and a plan Rs 82.5 lakh lower for the quarter.
+
+![Quarter errors](images/06_cash_buffer.png)
+
+**Diwali.** ETS missed the week holding most of the build-up by about a quarter in both Diwalis it has seen (-25.3% in Oct 2025,
+-25.7% in Nov 2026, Rs 55.0 lakh). The copy aligned to last year's Diwali halved the 2025 miss but overshot the Diwali week by 20.4%,
+so the week gets a review flag, not a new model, until there are two Diwalis in the backtest.
+
+**Right now.** The last 28 days contained Diwali, and the rule repeats them: ordered by the rule, the stores would buy Rs 75.2 lakh more
+stock at cost in the next four weeks than Prophet's plan, Rs 47.3 lakh of it in Snacks & Sweets (forecast 21.6% above Prophet) and
+Rs 9.8 lakh perishable. This is an exposure that assumes Prophet is right, not a measured saving.
+
+![The live 28 days](images/06_live_orders.png)
+
 ## Method
 - **Data:** a seeded generator (`src/generate_data.py`) writes 11 raw extracts and an answer key. Synthetic data was a choice: true
   demand behind an empty shelf is never recorded in real life, so a real dataset could not show whether the repair works.
@@ -209,11 +262,16 @@ It works at 390 px with no sideways scroll.
 - **Dashboard:** `sql/08_dashboard.sql` (model vs bar per origin with a running count of wins and `rank()`, store shares with
   `sum() OVER ()`, store demand next vs last 28 days), `src/dashboard.py` (14 checks, then one HTML file with ECharts and fonts
   inlined), `src/screenshot_dashboard.py` (Playwright: numbers against the build, every control, 390 px, screenshots).
+- **Impact:** `sql/09_impact.sql` (category prices and a year of demand with `sum() OVER ()`, 13-week totals per forecast date, Diwali
+  weeks, live orders), `src/impact.py` (buffers sized by root-finding to a 97% fill rate per method and category, spare stock valued with
+  named assumptions, a 1,000-draw bootstrap over origins with buffers re-sized in each draw, 15 checks), `reports/recommendations.md`.
 - **Forecast design:** [docs/forecast_plan.md](docs/forecast_plan.md), written before any model: seasonal naive, ETS and Prophet, rolling
   backtests, a 13-week holdout, and a table of what a planner would have known on each forecast date.
 
 ## Limits
 - The data is synthetic. Findings about the method carry over; the rupee figures describe a fictional company.
+- The impact treats each store-category-day on its own (no lead times, pack sizes or carry-over), values lost sales at margin only, and
+  rests on an assumed write-off share that the stores do not log today.
 - The generator empties shelves along the same hourly pattern the repair assumes, so the 0.01% shows the arithmetic works. A real shop
   would do worse.
 - Lost files: the rupee total is exact, but the split by item is an estimate (27.7% WAPE across those 2,343 cells).
@@ -230,20 +288,23 @@ It works at 390 px with no sideways scroll.
 pip install -r requirements.txt
 ./run_all.sh        # 7 min 39 s on 2 cores, most of it the 1,960 Prophet demand fits
 ```
-The dashboard steps alone (`python src/dashboard.py && python src/screenshot_dashboard.py`) take about 10 seconds; the browser check needs
+The dashboard steps alone (`python src/dashboard.py && python src/screenshot_dashboard.py`) take about 10 seconds, and the impact step
+(`python src/impact.py`) about 26 seconds, most of it the 1,000 bootstrap draws; the browser check needs
 Chromium for Playwright (`python -m playwright install chromium`).
 
 ## Repository
 ```
 src/         generate_data.py, clean.py, build_features.py, fit_models.py, score_models.py, dashboard.py, screenshot_dashboard.py,
-             build_notebooks.py, nb02-05_cells.py, run_notebooks.py
-sql/         01_backtest_origins … 06_checks, 07_model_scores, 08_dashboard (DuckDB)
-notebooks/   01_data_quality.ipynb, 02_eda.ipynb, 03_sql_features.ipynb, 04_models.ipynb, 05_dashboard.ipynb (executed)
+             impact.py, build_notebooks.py, nb02-06_cells.py, run_notebooks.py
+sql/         01_backtest_origins … 06_checks, 07_model_scores, 08_dashboard, 09_impact (DuckDB)
+notebooks/   01_data_quality.ipynb, 02_eda.ipynb, 03_sql_features.ipynb, 04_models.ipynb, 05_dashboard.ipynb, 06_impact.ipynb (executed)
+reports/     recommendations.md
 dashboard/   tamarind_planning_cockpit.html (built), template.html, checks.json, browser_check.json, vendor/ (ECharts, fonts)
 docs/        data_dictionary.md, forecast_plan.md
 data/mart/   cleaned tables (raw and row-level data are regenerated)
 data/features/  point-in-time feature tables, baseline scores, checks
 data/models/    forecasts for every origin and model, scores, head-to-head, the model choice
+data/impact/    buffers, replenishment at three fill rates, value by category, cash buffer, Diwali weeks, live exposure, levers, checks
 images/      charts
 LEARNING.md  what I did each day, concepts, interview Q&A
 ```
