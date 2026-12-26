@@ -82,3 +82,26 @@ sensitivity runs from 0.9 (dairy) to 2.1 (beverages). A competitor opens near S0
 negative binomial with correlated store and category noise. Planners under-order for offers and festivals, so shelves empty more often
 then. Festival dates follow the Indian calendar; moon-sighted dates are approximate. GST rate changes are out of scope: all sales are
 net of tax.
+
+## Impact outputs (`data/impact`, built by `sql/09_impact.sql` through `src/impact.py`, committed)
+Nothing is refitted: every table is computed from the published forecasts. Money is at selling prices measured over 1 Dec 2025 to
+29 Nov 2026; margin, write-off, carrying and cost-of-funds rates are named assumptions in `src/impact.py` (`ASSUME`).
+
+| File | Grain | Contents |
+|---|---|---|
+| `buffers.csv` | model x category x fill target | order multiplier that serves exactly that share of backtest demand |
+| `replenishment.csv` | fill target x purpose x model | demand, units short and spare, their value at selling price, fill rate, spare share |
+| `replenishment_value.csv` | category | price, a year of demand, buffers and spare shares per method, yearly spare-stock cost and the savings |
+| `sensitivity.csv` | fill target x comparison | yearly saving of Prophet at 95%, 97% and 99% fill (base assumptions) |
+| `cash_buffer.csv` | revenue model | mean quarter miss, 1-in-10 buffer share, live plan, buffer in rupees, holdout quarter and whether the buffer held |
+| `diwali.csv` | week x model | bias and WAPE in the Diwali build-up week and Diwali week (offsets -1 and 0) |
+| `live_exposure.csv` | category | live 28-day forecasts per method, orders with the 97% buffers, extra units and cost of the rule's order |
+| `levers.csv` | lever | low / base / high in rupees, and what kind of number it is |
+| `bootstrap.csv` | draw | 1,000 resamples of the 18 backtest origins: savings at base, low and high assumptions, spare shares |
+| `impact.json`, `checks.json` | | headline figures; 15 tie-out checks |
+
+Rules worth knowing:
+- A store-category-day is treated on its own: order = forecast x buffer, served = min(order, demand), spare = order - served.
+- Perishables (Fruits & Vegetables, Dairy & Eggs, Bakery): a share of spare units is written off at unit cost. Storables: spare
+  units cost a day of carrying (cost x yearly rate / 365).
+- Yearly figures = backtest spare share x a year of repaired demand by category.

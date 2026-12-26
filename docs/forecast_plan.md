@@ -96,3 +96,9 @@ A backtest is only honest if each forecast sees what a planner would have seen t
     for 95%).
   - **The holdout has been used.** Any model added after today (for example ETS with a festival adjustment) is chosen on the
     backtest alone, and its holdout score is reported as optimistic.
+- 26 Dec 2026, rupee impact (`notebooks/06_impact.ipynb`, nothing refitted):
+  - **Forecasts are compared at a matched service level**, not on WAPE: each method's buffers are sized on the backtest to serve 97%
+    of demand, then applied unchanged to the holdout.
+  - **Revenue methods are compared on the buffer the 13-week total needs**, sized from the 16 backtest quarters. ETS does not earn a
+    smaller one; the plan keeps ETS for the weekly profile and makes no cash-saving claim.
+  - **No festival-adjusted revenue model yet.** The backtest has one Diwali; the build-up week gets a review flag instead.
