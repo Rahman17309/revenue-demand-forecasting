@@ -317,3 +317,72 @@ are above a 1-in-10 chance.
 **Q: What would you change if this went to real planners?**
 A: Feed it from the scheduled pipeline rather than a static build, add demand ranges once they are backtested, let a planner save a
 named scenario, and record every override next to the actual so we can score the planners against the model.
+
+## Day 6 (Sat 26 Dec 2026): rupee impact and recommendations
+
+### What I did
+- Wrote `sql/09_impact.sql`: category prices and a year of demand (tied to the company mart, Rs 75.12 cr), every scored demand
+  forecast with its price, 13-week totals per forecast date for each revenue method, the live plans, Diwali weeks and the live orders.
+- Wrote `src/impact.py`. For each demand method and category it finds, by root-finding, the order multiplier that serves exactly 97%
+  of backtest demand, then measures the spare stock that buys. The same buffers go unchanged onto the holdout. Spare perishables are
+  partly written off and spare storables are carried; margin, write-off, carrying cost and cost of funds are named assumptions with
+  low / base / high values.
+- Put a measured interval on the saving by resampling the 18 backtest origins 1,000 times and re-sizing the buffers in every draw,
+  and reported it separately from the assumption range. 15 tie-out checks run before anything is written.
+- Sized Finance's cash buffer from the 16 backtest quarters of each revenue method, and found the model does not earn a smaller one.
+- Built notebook 06 with five charts and wrote `reports/recommendations.md` (five actions with owners), plus the portfolio case study.
+
+### Key concepts
+- **Compare forecasts at a matched service level.** WAPE does not cost anything. Fix what the business promises (97% of customers
+  served) and ask how much stock each forecast needs to keep it. Here: 10.1% spare stock for Prophet, 16.4% for the 4-weekday rule,
+  21.2% for a copy of last year.
+- **Safety stock is the price of forecast error.** The buffer is sized from the error distribution, so a narrower error buys the same
+  service with less stock. The trade-off curve (fill rate against spare stock) moves as a whole; there is no service level where the
+  worse forecast is cheaper.
+- **Fit on the backtest, test on the holdout.** Backtest fill rates are exactly 97% by construction, so they prove nothing. The holdout,
+  with the buffers unchanged, does: Prophet 97.0%, the rule 95.4%.
+- **Measured vs assumed uncertainty.** The bootstrap over origins says how sure we are about the spare stock (Rs 26.4 to 44.5 lakh at
+  base). The assumption box says how much the rupees depend on things we did not measure (Rs 20.2 to 53.4 lakh). Mixing them hides
+  which one to work on; here it is the write-off share, which a pilot can measure.
+- **Resample whole windows, and refit what was fitted.** Errors inside one backtest window are correlated, so the unit of the bootstrap
+  is the origin, and the buffers are re-sized inside each draw because they were sized on the data.
+- **Accuracy at one grain is not accuracy at another.** ETS beats a copy of last year on weeks, but weekly errors cancel over a
+  quarter and the two are close on 13-week totals, which is what the cash buffer depends on.
+- **Exposure vs saving.** "The old rule would buy Rs 75 lakh more stock this month" assumes the model is right. It is a reason to
+  review orders, not money banked.
+
+### Interview Q&A
+**Q: Leadership asks what the forecast is worth. How do you answer in rupees, not WAPE?**
+A: I put it into the decision it feeds. Stores order the forecast plus a buffer, so I sized each method's buffers to serve the same 97%
+of demand on the backtest and measured the stock nobody wanted: 10.1% of demand for Prophet against 16.4% for the best simple rule.
+Valued at 20% margin with half of spare perishables thrown away, that is Rs 35.9 lakh a year, and Rs 82.2 lakh against what the chain
+does today, copying last year. I give the assumption range next to it (Rs 20 to 53 lakh) and say which assumption drives it.
+
+**Q: Why not just compare the cost of the point forecasts?**
+A: Because nobody orders the point forecast. A method that is biased low looks cheap on spare stock and expensive on lost sales, and
+the comparison then depends on how you price a lost sale. Matching the fill rate removes that choice: every method delivers the
+same service and the only difference is the stock it needs.
+
+**Q: How did you get an interval on the saving?**
+A: By resampling the 18 backtest windows with replacement, 1,000 times, and re-sizing the buffers in every draw, since they were fitted
+on the same data. That gives Rs 26.4 to 44.5 lakh at base assumptions. I kept that separate from the assumptions, because the two
+answer different questions: one is "is the forecast really better", the other is "what is a spare loaf worth".
+
+**Q: Your saving is almost all perishables. Is that suspicious?**
+A: It is what the cost structure says. A spare loaf is thrown away; a spare packet of rice sits on the shelf for a few days at a 20%
+yearly carrying cost. So 99.5% of the Rs 35.9 lakh is Dairy, Fruits & Vegetables and Bakery, and the rollout should start there. The
+storables still gain service, but in rupees they do not justify the change on their own.
+
+**Q: Did the revenue forecast save Finance money?**
+A: No, and I said so. On weeks ETS is clearly better, but on 13-week totals it is within 0.2 points of a copy of last year, and its
+worst quarters are slightly worse, so the 1-in-10 buffer is Rs 1.02 cr against Rs 0.83 cr. With 16 quarters the gap could be anywhere
+from -Rs 58 lakh to +Rs 40 lakh. I recommended ETS for the weekly cash profile and an unchanged buffer, and no cash saving in the case.
+
+**Q: What would you do before rolling this out?**
+A: A matched-store pilot: six stores on the new orders, six on the rule, eight weeks, with waste and stock-outs logged. The write-off
+share is the assumption that moves the answer most, and the stores do not record it today. A pilot turns it into a measurement.
+
+**Q: What is the risk in the "Rs 75 lakh more stock this month" number?**
+A: It assumes Prophet's December forecast is right. The rule repeats the last 28 days, which contained Diwali, and Prophet has the
+festival calendar; Prophet beat the rule in 84 of 96 store-category pairs on the backtest, so I trust the direction. I would still have
+store managers check the largest cuts, and I call it an exposure, not a saving.
