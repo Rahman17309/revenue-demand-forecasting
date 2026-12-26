@@ -374,7 +374,7 @@ yearly carrying cost. So 99.5% of the Rs 35.9 lakh is Dairy, Fruits & Vegetables
 storables still gain service, but in rupees they do not justify the change on their own.
 
 **Q: Did the revenue forecast save Finance money?**
-A: No, and I said so. On weeks ETS is clearly better, but on 13-week totals it is within 0.2 points of a copy of last year, and its
+A: No, and I said so. On weeks ETS is clearly better, but on 13-week totals its average miss is 2.9% against 3.1% for a copy of last year, and its
 worst quarters are slightly worse, so the 1-in-10 buffer is Rs 1.02 cr against Rs 0.83 cr. With 16 quarters the gap could be anywhere
 from -Rs 58 lakh to +Rs 40 lakh. I recommended ETS for the weekly cash profile and an unchanged buffer, and no cash saving in the case.
 
