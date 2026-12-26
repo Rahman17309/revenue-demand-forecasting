@@ -1,0 +1,142 @@
+{
+  "assumptions": {
+    "gross_margin": [
+      0.15,
+      0.2,
+      0.25
+    ],
+    "perishable_writeoff": [
+      0.3,
+      0.5,
+      0.7
+    ],
+    "carrying_rate": [
+      0.15,
+      0.2,
+      0.25
+    ],
+    "cost_of_funds": [
+      0.08,
+      0.1,
+      0.12
+    ]
+  },
+  "fill_target": 0.97,
+  "draws": 1000,
+  "seed": 2026,
+  "year": "1 Dec 2025 to 29 Nov 2026",
+  "year_sales": 751211845.2599999,
+  "year_demand_value": 761091264.2737836,
+  "replenishment": {
+    "spare_share_backtest": {
+      "ETS": 0.17037472897016406,
+      "Prophet": 0.10148236571097725,
+      "last 4 same weekdays": 0.16369447930295866,
+      "same day last year x level": 0.212234865144244
+    },
+    "holdout": {
+      "ETS": {
+        "fill_rate": 0.9341586864131367,
+        "spare_share": 0.12040321957266413,
+        "cost_base": 5226880.785497621,
+        "lost_margin_base": 2749228.803882847,
+        "spare_cost_base": 2477651.981614773
+      },
+      "Prophet": {
+        "fill_rate": 0.969555435875522,
+        "spare_share": 0.09945275792396834,
+        "cost_base": 3259619.5354579445,
+        "lost_margin_base": 1108638.4771697132,
+        "spare_cost_base": 2150981.058288231
+      },
+      "last 4 same weekdays": {
+        "fill_rate": 0.9542765518427724,
+        "spare_share": 0.1455367013912361,
+        "cost_base": 4742156.559707539,
+        "lost_margin_base": 1962942.9671951616,
+        "spare_cost_base": 2779213.592512377
+      },
+      "same day last year x level": {
+        "fill_rate": 0.9447175025760878,
+        "spare_share": 0.19578884003831545,
+        "cost_base": 6122299.283493036,
+        "lost_margin_base": 2267622.8054351327,
+        "spare_cost_base": 3854676.4780579037
+      }
+    },
+    "yearly_cost": {
+      "ETS": {
+        "low": 6926549.437649747,
+        "base": 12301588.684314787,
+        "high": 18290786.59149921
+      },
+      "Prophet": {
+        "low": 5062967.488707804,
+        "base": 8994649.464858284,
+        "high": 13375600.292288339
+      },
+      "last 4 same weekdays": {
+        "low": 7086433.676565787,
+        "base": 12587389.455790855,
+        "high": 18716911.09344766
+      },
+      "same day last year x level": {
+        "low": 9690089.826661207,
+        "base": 17213010.16246749,
+        "high": 25595544.791694045
+      }
+    },
+    "saving_vs_rule": {
+      "base": 3592739.990932571,
+      "ci95": [
+        2636892.8778300933,
+        4451169.126104538
+      ],
+      "assumption_range": [
+        2023466.1878579827,
+        5341310.80115932
+      ]
+    },
+    "saving_vs_old": {
+      "base": 8218360.697609207,
+      "ci95": [
+        7196184.780753194,
+        9250405.853928408
+      ],
+      "assumption_range": [
+        4627122.337953403,
+        12219944.499405706
+      ]
+    },
+    "spare_share_year_ci95": {
+      "model": [
+        0.0967611990250657,
+        0.10526018863723095
+      ],
+      "rule": [
+        0.14947548503574265,
+        0.175390793664738
+      ]
+    },
+    "perishable_share_of_saving_vs_rule": 0.9949528973012133
+  },
+  "cash": {
+    "buffer_gap_rs": -1858507.3722106917,
+    "buffer_gap_ci95": [
+      -5809022.949817513,
+      3965002.0571680204
+    ],
+    "yearly_cost_of_gap": {
+      "low": -148680.58977685534,
+      "base": -185850.73722106917,
+      "high": -223020.884665283
+    },
+    "plan_gap_rs": 8247995.190000057
+  },
+  "live_exposure": {
+    "extra_units_rule": 65010.77820689555,
+    "extra_cost_rule_positive": 7521912.622075928,
+    "extra_cost_rule_net": 7445789.920756957
+  },
+  "checks": "15/15"
+}

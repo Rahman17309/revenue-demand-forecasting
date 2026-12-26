@@ -1,0 +1,97 @@
+model,category,fill_target,buffer
+ETS,Bakery,0.950000,1.051945
+ETS,Beverages,0.950000,1.071425
+ETS,Dairy & Eggs,0.950000,1.018323
+ETS,Fruits & Vegetables,0.950000,1.034384
+ETS,Home Care,0.950000,1.161483
+ETS,Personal Care,0.950000,1.120595
+ETS,Snacks & Sweets,0.950000,1.089535
+ETS,Staples,0.950000,1.156711
+ETS,Bakery,0.970000,1.122051
+ETS,Beverages,0.970000,1.148075
+ETS,Dairy & Eggs,0.970000,1.073154
+ETS,Fruits & Vegetables,0.970000,1.095875
+ETS,Home Care,0.970000,1.257785
+ETS,Personal Care,0.970000,1.202923
+ETS,Snacks & Sweets,0.970000,1.177518
+ETS,Staples,0.970000,1.253817
+ETS,Bakery,0.990000,1.277392
+ETS,Beverages,0.990000,1.305524
+ETS,Dairy & Eggs,0.990000,1.177730
+ETS,Fruits & Vegetables,0.990000,1.210074
+ETS,Home Care,0.990000,1.458693
+ETS,Personal Care,0.990000,1.361746
+ETS,Snacks & Sweets,0.990000,1.367415
+ETS,Staples,0.990000,1.438987
+Prophet,Bakery,0.950000,1.025718
+Prophet,Beverages,0.950000,1.022751
+Prophet,Dairy & Eggs,0.950000,0.995490
+Prophet,Fruits & Vegetables,0.950000,1.006014
+Prophet,Home Care,0.950000,1.056120
+Prophet,Personal Care,0.950000,1.058945
+Prophet,Snacks & Sweets,0.950000,1.027525
+Prophet,Staples,0.950000,1.033837
+Prophet,Bakery,0.970000,1.082473
+Prophet,Beverages,0.970000,1.082342
+Prophet,Dairy & Eggs,0.970000,1.041383
+Prophet,Fruits & Vegetables,0.970000,1.058325
+Prophet,Home Care,0.970000,1.121995
+Prophet,Personal Care,0.970000,1.127642
+Prophet,Snacks & Sweets,0.970000,1.084559
+Prophet,Staples,0.970000,1.092088
+Prophet,Bakery,0.990000,1.185249
+Prophet,Beverages,0.990000,1.193199
+Prophet,Dairy & Eggs,0.990000,1.123130
+Prophet,Fruits & Vegetables,0.990000,1.158448
+Prophet,Home Care,0.990000,1.251986
+Prophet,Personal Care,0.990000,1.260059
+Prophet,Snacks & Sweets,0.990000,1.193497
+Prophet,Staples,0.990000,1.200048
+last 4 same weekdays,Bakery,0.950000,1.053470
+last 4 same weekdays,Beverages,0.950000,1.101070
+last 4 same weekdays,Dairy & Eggs,0.950000,1.005350
+last 4 same weekdays,Fruits & Vegetables,0.950000,1.040260
+last 4 same weekdays,Home Care,0.950000,1.120258
+last 4 same weekdays,Personal Care,0.950000,1.091522
+last 4 same weekdays,Snacks & Sweets,0.950000,1.083799
+last 4 same weekdays,Staples,0.950000,1.087213
+last 4 same weekdays,Bakery,0.970000,1.124154
+last 4 same weekdays,Beverages,0.970000,1.190480
+last 4 same weekdays,Dairy & Eggs,0.970000,1.060167
+last 4 same weekdays,Fruits & Vegetables,0.970000,1.106111
+last 4 same weekdays,Home Care,0.970000,1.211303
+last 4 same weekdays,Personal Care,0.970000,1.172415
+last 4 same weekdays,Snacks & Sweets,0.970000,1.171956
+last 4 same weekdays,Staples,0.970000,1.168859
+last 4 same weekdays,Bakery,0.990000,1.282794
+last 4 same weekdays,Beverages,0.990000,1.364803
+last 4 same weekdays,Dairy & Eggs,0.990000,1.169061
+last 4 same weekdays,Fruits & Vegetables,0.990000,1.227584
+last 4 same weekdays,Home Care,0.990000,1.395815
+last 4 same weekdays,Personal Care,0.990000,1.335055
+last 4 same weekdays,Snacks & Sweets,0.990000,1.361489
+last 4 same weekdays,Staples,0.990000,1.324712
+same day last year x level,Bakery,0.950000,1.086946
+same day last year x level,Beverages,0.950000,1.128898
+same day last year x level,Dairy & Eggs,0.950000,1.037790
+same day last year x level,Fruits & Vegetables,0.950000,1.057637
+same day last year x level,Home Care,0.950000,1.200575
+same day last year x level,Personal Care,0.950000,1.163503
+same day last year x level,Snacks & Sweets,0.950000,1.129210
+same day last year x level,Staples,0.950000,1.103532
+same day last year x level,Bakery,0.970000,1.172075
+same day last year x level,Beverages,0.970000,1.224560
+same day last year x level,Dairy & Eggs,0.970000,1.101407
+same day last year x level,Fruits & Vegetables,0.970000,1.128365
+same day last year x level,Home Care,0.970000,1.326810
+same day last year x level,Personal Care,0.970000,1.270604
+same day last year x level,Snacks & Sweets,0.970000,1.226327
+same day last year x level,Staples,0.970000,1.187938
+same day last year x level,Bakery,0.990000,1.367194
+same day last year x level,Beverages,0.990000,1.418624
+same day last year x level,Dairy & Eggs,0.990000,1.219476
+same day last year x level,Fruits & Vegetables,0.990000,1.260234
+same day last year x level,Home Care,0.990000,1.613762
+same day last year x level,Personal Care,0.990000,1.491223
+same day last year x level,Snacks & Sweets,0.990000,1.425170
+same day last year x level,Staples,0.990000,1.352701

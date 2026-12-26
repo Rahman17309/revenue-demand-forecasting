@@ -1,0 +1,5 @@
+lever,kind,low,base,high
+"Order stock from the Prophet forecast instead of the last-4-weekdays rule, a year","measured on backtest, valued on assumptions",1485496.15,3592739.99,6617768.83
+"Order stock from the Prophet forecast instead of copying last year, a year","measured on backtest, valued on assumptions",4052356.93,8218360.70,13754213.31
+"Cash buffer sized on ETS instead of copying last year, a year (negative: costs more)","measured on 16 quarters, valued on the cost of funds",-464721.84,-185850.74,475800.25
+"Stock the old rule would add in the live 28 days, at cost",exposure (model assumed right),7051793.08,7521912.62,7992032.16

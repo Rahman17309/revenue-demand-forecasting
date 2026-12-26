@@ -1,0 +1,81 @@
+{
+  "passed": 15,
+  "total": 15,
+  "checks": [
+    {
+      "check": "demand names match selection.json",
+      "passed": true,
+      "detail": "Prophet vs last 4 same weekdays; ETS vs same week last year"
+    },
+    {
+      "check": "backtest demand WAPE reproduces selection.json",
+      "passed": true,
+      "detail": "11.4404% / 14.4352%"
+    },
+    {
+      "check": "holdout demand WAPE matches the README (11.1% vs 15.3%)",
+      "passed": true,
+      "detail": "11.15% / 15.29%"
+    },
+    {
+      "check": "scored demand rows: 43,952 backtest and 8,064 holdout per method",
+      "passed": true,
+      "detail": "{('backtest', 'ETS'): 43952, ('backtest', 'Prophet'): 43952, ('backtest', 'last 4 same weekdays'): 43952, ('backtest', 'same day last year x level'): 43952, ('holdout', 'ETS'): 8064, ('holdout', 'Prophet'): 8064, ('holdout', 'last 4 same weekdays'): 8064, ('holdout', 'same day last year x level'): 8064}"
+    },
+    {
+      "check": "category sales for the year tie to the company mart",
+      "passed": true,
+      "detail": "Rs 751,211,845 vs Rs 751,211,845"
+    },
+    {
+      "check": "16 backtest quarters and 1 holdout quarter per revenue method",
+      "passed": true,
+      "detail": "{('backtest', 'Diwali-aligned last year'): 16, ('backtest', 'ETS'): 16, ('backtest', 'Prophet'): 16, ('backtest', 'same week last year'): 16, ('holdout', 'Diwali-aligned last year'): 1, ('holdout', 'ETS'): 1, ('holdout', 'Prophet'): 1, ('holdout', 'same week last year'): 1}"
+    },
+    {
+      "check": "ETS quarter range is -5.3% to +3.3% (day-5 dashboard)",
+      "passed": true,
+      "detail": "-5.26% / +3.27%"
+    },
+    {
+      "check": "live plans: ETS Rs 19.40 cr, same week last year Rs 20.22 cr",
+      "passed": true,
+      "detail": "19.40 / 20.22"
+    },
+    {
+      "check": "live store demand: Prophet 494,787 units against 525,883 in the last 28 days",
+      "passed": true,
+      "detail": "494,787 / 525,883"
+    },
+    {
+      "check": "every method x category serves 97% of backtest demand",
+      "passed": true,
+      "detail": "max gap 5.4e-11"
+    },
+    {
+      "check": "bootstrap with every origin once reproduces the point estimate",
+      "passed": true,
+      "detail": "max gap < 1e-12"
+    },
+    {
+      "check": "per-category savings add up to the total",
+      "passed": true,
+      "detail": "Rs 3,592,740 / Rs 8,218,361"
+    },
+    {
+      "check": "cash buffers: ETS buffer is plan x (1 - exp(q10)) of its 16 quarters",
+      "passed": true,
+      "detail": "5.26%"
+    },
+    {
+      "check": "the backtest contains Diwali weeks for ETS and the aligned copy",
+      "passed": true,
+      "detail": "2025-10-13, 2025-10-20"
+    },
+    {
+      "check": "every lever has low <= base <= high",
+      "passed": true,
+      "detail": "[[1485496.0, 3592740.0, 6617769.0], [4052357.0, 8218361.0, 13754213.0], [-464722.0, -185851.0, 475800.0], [7051793.0, 7521913.0, 7992032.0]]"
+    }
+  ]
+}
